@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/document_provider.dart';
+import '../utils/theme.dart';
+import 'home_screen.dart';
+import 'library_screen.dart';
+import 'more_screen.dart';
+import 'reminders_screen.dart';
+import 'upload_screen.dart';
+
+/// Selected bottom-nav tab. Screens set it to jump between tabs.
+final shellTab = ValueNotifier<int>(0);
+
+abstract final class Tabs {
+  static const home = 0, library = 1, reminders = 2, more = 3;
+}
+
+/// Space to leave under scrolling content so the floating nav never covers it.
+const navClearance = 124.0;
+
+class Shell extends StatelessWidget {
+  const Shell({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: shellTab,
+      builder: (context, tab, _) => PopScope(
+        canPop: tab == Tabs.home,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) shellTab.value = Tabs.home;
+        },
+        child: Scaffold(
+          body: Stack(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: IndexedStack(
+                  index: tab,
+                  children: const [HomeScreen(), LibraryScreen(), RemindersScreen(), MoreScreen()],
+                ),
+              ),
+              Positioned(left: 20, right: 20, bottom: 0, child: SafeArea(minimum: const EdgeInsets.only(bottom: 28), child: _NavBar(tab: tab))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavBar extends StatelessWidget {
+  const _NavBar({required this.tab});
+
+  final int tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final alert = context.select<DocumentProvider, bool>((v) => v.attentionCount > 0);
+    Widget item(int index, IconData icon, String label, {bool dot = false}) {
+      final selected = tab == index;
+      return IconButton(
+        tooltip: label,
+        isSelected: selected,
+        onPressed: () => shellTab.value = index,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(52),
+          backgroundColor: selected ? Colors.white : Colors.transparent,
+          foregroundColor: selected ? AppColors.ink : Colors.white,
+        ),
+        icon: Badge(isLabelVisible: dot, smallSize: 9, backgroundColor: const Color(0xFFFF8A3D), child: Icon(icon, size: 24)),
+      );
+    }
+
+    return Container(
+      height: 72,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(36)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          item(Tabs.home, LucideIcons.house, 'Home'),
+          item(Tabs.library, LucideIcons.folder, 'Library'),
+          IconButton(
+            tooltip: 'Add document',
+            onPressed: () => showUploadSheet(context),
+            style: IconButton.styleFrom(
+              fixedSize: const Size.square(52),
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: AppColors.muted, width: 1.5),
+            ),
+            icon: const Icon(LucideIcons.plus, size: 24),
+          ),
+          item(Tabs.reminders, LucideIcons.bell, 'Reminders', dot: alert),
+          item(Tabs.more, LucideIcons.layoutGrid, 'More'),
+        ],
+      ),
+    );
+  }
+}

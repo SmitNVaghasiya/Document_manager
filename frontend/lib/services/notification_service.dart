@@ -1,0 +1,99 @@
+import 'dart:io';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../models/document.dart';
+import '../models/profile.dart';
+
+/// Schedules expiry reminders on the device (Android / iOS / macOS).
+class NotificationService {
+  final _plugin = FlutterLocalNotificationsPlugin();
+  bool _ready = false;
+
+  bool get supported => Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+
+  Future<void> init() async {
+    if (!supported || _ready) return;
+    try {
+      tzdata.initializeTimeZones();
+      tz.setLocalLocation(tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier));
+    } catch (_) {
+      // Unknown zone name: keep UTC, reminders may be a few hours off.
+    }
+    const darwin = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: darwin,
+        macOS: darwin,
+      ),
+    );
+    _ready = true;
+  }
+
+  Future<void> requestPermission() async {
+    if (!_ready) return;
+    await _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+    await _plugin
+        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
+  }
+
+  static const _details = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'expiry',
+      'Expiry reminders',
+      channelDescription: 'Reminds you before documents expire',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+    macOS: DarwinNotificationDetails(),
+  );
+
+  /// Clears and re-creates every reminder. Cheap enough to call after each save.
+  Future<void> reschedule(List<Doc> docs, List<Profile> profiles) async {
+    if (!_ready) return;
+    await _plugin.cancelAllPendingNotifications();
+    final now = tz.TZDateTime.now(tz.local);
+    final remindDays = {for (final p in profiles) p.id: p.remindDays};
+    final owner = {for (final p in profiles) p.id: p};
+    final jobs = <(tz.TZDateTime, String, String, int)>[];
+
+    for (final d in docs) {
+      final e = d.expiry;
+      if (e == null || !d.remind || d.isArchived) continue;
+      final label = owner[d.profileId]?.possessive(d.name) ?? d.name;
+      final window = remindDays[d.profileId] ?? 30;
+      final steps = {window, if (window > 7) 7, 0};
+      var k = 0;
+      for (final daysBefore in steps) {
+        final at = tz.TZDateTime(tz.local, e.year, e.month, e.day, 9).subtract(Duration(days: daysBefore));
+        if (at.isAfter(now)) {
+          final body = daysBefore == 0 ? 'Expires today. Upload the renewed copy.' : 'Expires in $daysBefore days.';
+          jobs.add((at, label, body, (d.id.hashCode & 0x0FFFFFFF) * 4 + k));
+        }
+        k++;
+      }
+    }
+    jobs.sort((a, b) => a.$1.compareTo(b.$1));
+    // iOS keeps at most 64 pending notifications.
+    for (final (at, title, body, id) in jobs.take(60)) {
+      await _plugin.zonedSchedule(
+        id: id & 0x7FFFFFFF,
+        scheduledDate: at,
+        notificationDetails: _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: title,
+        body: body,
+      );
+    }
+  }
+}

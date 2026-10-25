@@ -1,0 +1,10 @@
+{
+  // Flutter builds the Android app itself. Stop the Java extensions from
+  // importing frontend/android and running their own Gradle builds, which
+  // clash with `flutter build` and corrupt the build caches.
+  "java.import.gradle.enabled": false,
+  "java.gradle.buildServer.enabled": "off",
+  "java.configuration.updateBuildConfiguration": "disabled",
+  "java.autobuild.enabled": false,
+  "gradle.autoDetect": "off"
+}
