@@ -1,2 +1,4 @@
 .claude/settings.local.json
+.claude/worktrees/
+.claude/skills/
 settings.local.json
