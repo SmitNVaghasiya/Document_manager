@@ -37,6 +37,16 @@ jobs:
         working-directory: frontend
       - run: flutter analyze
         working-directory: frontend
+      # On Linux the PDF test looks for PDFium next to Flutter's test runner. The package's build hook downloads it
+      # on the first test run, so run one other test first and copy the file there.
+      - name: PDFium for the PDF tools test
+        working-directory: frontend
+        run: |
+          flutter test test/widget_test.dart > /dev/null
+          lib=$(find .dart_tool build -name libpdfium.so -print -quit)
+          [ -n "$lib" ] || { echo "::error::libpdfium.so not found"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/flutter/bin/cache/artifacts/engine/linux-x64/lib"
+          cp "$lib" "$RUNNER_TEMP/flutter/bin/cache/artifacts/engine/linux-x64/lib/"
       - run: flutter test
         if: ${{ !cancelled() }}
         working-directory: frontend
