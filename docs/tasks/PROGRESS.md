@@ -2,6 +2,49 @@
 
 Session log: what was done, decisions, what's next. Newest first. Open items live in [`REMINDERS.md`](REMINDERS.md).
 
+## Session 2026-12-06 — Photos_Cleaner standards, emulator QA, fixes
+- Copied Photos_Cleaner setup: `.claude/settings.json` (permissions), `.claude/skills/` (apple-design, apple-motion; local),
+  `scripts/build.ps1`, formatter page width 120, `dart format` in the commands, emulator QA rule in `CLAUDE.md`.
+- `material.dart` → `material_ui` (23 analyzer infos gone). AGP 9.1.0 → 9.3.1, Gradle 9.3.1 → 9.5.0 (Flutter now needs AGP ≥ 9.1.1; release build failed).
+- Headless emulator (`s22fe_api34`): welcome → All files access → notifications → upload JPG (ID, expiry) → view → Library → Reminders → More → delete. File lands in `DocVault/Smit/ID/Passport.jpg`; delete removes file + entry. No crashes in logcat.
+- Fixed: snackbar covered the bottom nav (nav moved to `Scaffold.bottomNavigationBar` + `extendBody`); doc rows showed an unlabelled date (now "Expires …" or "Added …"); Reminders "Active · 0" while listing a doc (count = rows shown); picker errors now shown; delete saves the manifest before removing files; slow PIN entry no longer relocks the app / profile right after unlocking (`AuthService.busy`).
+
+- Checks at the end: `flutter analyze` 0 issues · `flutter test` 23/23 · `scripts/build.ps1` release APKs build. Emulator shut down.
+
+**Where it was left:** everything **staged, not committed**. Owner to commit with:
+`chore: adopt Photos_Cleaner standards, emulator QA fixes (snackbar over nav, delete order, picker errors, PIN relock)`
+
+**Not tested on emulator (test on the real phone):** camera capture · PIN-relock fix (emulator has no screen lock) ·
+backup / restore · PDF tools (merge, split, compress).
+
+**Features still left** (vs `docs/ideas/` + `REMINDERS.md`): 9 not started, 1 partial, 2 waiting on owner decisions,
+6 before-Play items. Details in `REMINDERS.md` §3–§4. Top of the list: app-PIN fallback (app can't open if the phone
+lock is removed), recycle bin (deletes are final today).
+
+**Visual hierarchy review — to fix next** (owner asked, not done yet):
+1. Add document sheet has two black primary buttons ("Take photo" + "Save document") — make Take photo soft.
+2. Delete button looks like every other action — make it red (`AppColors.danger`).
+3. Expiry row shows a redundant × next to the date — remove.
+4. Library search filter button is solid black — too loud for a secondary action, make it soft.
+5. Home looks empty with few docs — add a hint / quick actions.
+6. Launcher icon is still the Flutter default.
+
+**Implicit state machines found** (no code change needed, for reference):
+| Where | States |
+|---|---|
+| `_Root` (main.dart) | loading → no vault (Welcome) → shell |
+| `LockGate` (main.dart) | unlocked ↔ hidden (timer) → locked → authing → unlocked — **only complex one; had the PIN-relock bug, fixed** |
+| `Doc` expiry | none → ok → expiring soon → expired → snoozed → (renewed) history |
+| `Profile` lock | unlocked ↔ locked (relocks after 30 s in background) |
+| `shellTab` | home / library / reminders / more; Back goes to home first |
+| Upload sheet | pick → details → saving → done / error |
+| Restore screen | choose zip → confirm → restoring → done / error |
+| Reminders tab | active ↔ history |
+| Notifications | unknown → asked → allowed / denied |
+
+**Decisions:** none new. **Next:** commit → visual hierarchy items 1–4 above (small) → test the untested list on the
+phone → app-PIN fallback → recycle bin.
+
 ## Session 2026-11-18/19 — repo cleanup + project setup
 Compared the two local copies and the old GitHub repos. New copy (this repo) is a complete app; old local copy was a
 non-compiling draft (duplicate provider class, SQL `order` column, Uuid filename bug); `Document_Manager_mvp` was a

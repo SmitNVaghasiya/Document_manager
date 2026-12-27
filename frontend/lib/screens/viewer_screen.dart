@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:provider/provider.dart';
@@ -45,8 +45,16 @@ class ViewerScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
         actions: [
-          IconButton(tooltip: 'Share', icon: const Icon(LucideIcons.share2), onPressed: () => files.share([path], text: title)),
-          IconButton(tooltip: 'Open with another app', icon: const Icon(LucideIcons.externalLink), onPressed: () => files.openExternal(path)),
+          IconButton(
+            tooltip: 'Share',
+            icon: const Icon(LucideIcons.share2),
+            onPressed: () => files.share([path], text: title),
+          ),
+          IconButton(
+            tooltip: 'Open with another app',
+            icon: const Icon(LucideIcons.externalLink),
+            onPressed: () => files.openExternal(path),
+          ),
         ],
       ),
       body: body,

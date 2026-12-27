@@ -64,24 +64,24 @@ class Doc {
   bool isSnoozed([DateTime? now]) => snoozedUntil != null && snoozedUntil!.isAfter(now ?? DateTime.now());
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'category': category,
-        'profileId': profileId,
-        'groupId': groupId,
-        'path': path,
-        'addedAt': addedAt.toIso8601String(),
-        'expiry': expiry?.toIso8601String(),
-        'remind': remind,
-        'pinnedAt': pinnedAt?.toIso8601String(),
-        'order': order,
-        'sizeBytes': sizeBytes,
-        'pages': pages,
-        'locked': locked,
-        'archivedAt': archivedAt?.toIso8601String(),
-        'archivedNote': archivedNote,
-        'snoozedUntil': snoozedUntil?.toIso8601String(),
-      };
+    'id': id,
+    'name': name,
+    'category': category,
+    'profileId': profileId,
+    'groupId': groupId,
+    'path': path,
+    'addedAt': addedAt.toIso8601String(),
+    'expiry': expiry?.toIso8601String(),
+    'remind': remind,
+    'pinnedAt': pinnedAt?.toIso8601String(),
+    'order': order,
+    'sizeBytes': sizeBytes,
+    'pages': pages,
+    'locked': locked,
+    'archivedAt': archivedAt?.toIso8601String(),
+    'archivedNote': archivedNote,
+    'snoozedUntil': snoozedUntil?.toIso8601String(),
+  };
 
   factory Doc.fromJson(Map<String, dynamic> j) {
     DateTime? d(String k) => j[k] == null ? null : DateTime.tryParse(j[k] as String);

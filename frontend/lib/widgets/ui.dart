@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/profile.dart';
@@ -35,7 +35,10 @@ class Tile extends StatelessWidget {
       color: color,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: border ?? BorderSide.none),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
     );
   }
 }
@@ -82,7 +85,15 @@ class CircleBtn extends StatelessWidget {
 
 /// Full-width pill button. Stock [FilledButton]; [dark] false = white.
 class PillButton extends StatelessWidget {
-  const PillButton({super.key, required this.label, this.onTap, this.icon, this.dark = true, this.height = 60, this.busy = false});
+  const PillButton({
+    super.key,
+    required this.label,
+    this.onTap,
+    this.icon,
+    this.dark = true,
+    this.height = 60,
+    this.busy = false,
+  });
 
   final String label;
   final VoidCallback? onTap;
@@ -149,7 +160,14 @@ class SoftPill extends StatelessWidget {
 /// Selectable pill for categories, relations, filters. Stock [ChoiceChip];
 /// [dashed] renders the "+ New" action chip.
 class ChoicePill extends StatelessWidget {
-  const ChoicePill({super.key, required this.label, required this.selected, this.onTap, this.dashed = false, this.height = 44});
+  const ChoicePill({
+    super.key,
+    required this.label,
+    required this.selected,
+    this.onTap,
+    this.dashed = false,
+    this.height = 44,
+  });
 
   final String label;
   final bool selected;
@@ -222,7 +240,13 @@ class Segmented<T> extends StatelessWidget {
                     child: SizedBox(
                       height: 48,
                       child: Center(
-                        child: Text(e.value, style: TextStyle(fontSize: 14, fontWeight: e.key == value ? FontWeight.w600 : FontWeight.w400)),
+                        child: Text(
+                          e.value,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: e.key == value ? FontWeight.w600 : FontWeight.w400,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -237,7 +261,14 @@ class Segmented<T> extends StatelessWidget {
 
 /// Row with title/subtitle and a stock [Switch] (styled in AppTheme).
 class SwitchRow extends StatelessWidget {
-  const SwitchRow({super.key, required this.title, required this.subtitle, required this.value, this.onChanged, this.icon});
+  const SwitchRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    this.onChanged,
+    this.icon,
+  });
 
   final String title;
   final String subtitle;
@@ -255,7 +286,9 @@ class SwitchRow extends StatelessWidget {
         child: Row(
           children: [
             if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 12)],
-            Expanded(child: TwoLine(title: title, subtitle: subtitle)),
+            Expanded(
+              child: TwoLine(title: title, subtitle: subtitle),
+            ),
             const SizedBox(width: 12),
             Switch(value: value, onChanged: onChanged),
           ],
@@ -266,7 +299,14 @@ class SwitchRow extends StatelessWidget {
 }
 
 class TwoLine extends StatelessWidget {
-  const TwoLine({super.key, required this.title, this.subtitle, this.titleSize = 15, this.subtitleColor = AppColors.muted, this.maxLines = 1});
+  const TwoLine({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.titleSize = 15,
+    this.subtitleColor = AppColors.muted,
+    this.maxLines = 1,
+  });
 
   final String title;
   final String? subtitle;
@@ -280,10 +320,20 @@ class TwoLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: titleSize, fontWeight: FontWeight.w600)),
+        Text(
+          title,
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: titleSize, fontWeight: FontWeight.w600),
+        ),
         if (subtitle != null && subtitle!.isNotEmpty) ...[
           const SizedBox(height: 2),
-          Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: subtitleColor)),
+          Text(
+            subtitle!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, color: subtitleColor),
+          ),
         ],
       ],
     );
@@ -336,7 +386,15 @@ class FieldLabel extends StatelessWidget {
 }
 
 class IconBadge extends StatelessWidget {
-  const IconBadge({super.key, required this.icon, required this.bg, required this.fg, this.size = 44, this.radius = 14, this.iconSize = 22});
+  const IconBadge({
+    super.key,
+    required this.icon,
+    required this.bg,
+    required this.fg,
+    this.size = 44,
+    this.radius = 14,
+    this.iconSize = 22,
+  });
 
   final IconData icon;
   final Color bg;
@@ -374,7 +432,12 @@ class StatusPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Center(
             widthFactor: 1,
-            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
+            ),
           ),
         ),
       ),
@@ -396,14 +459,24 @@ class Avatar extends StatelessWidget {
       radius: size / 2,
       backgroundColor: bg,
       foregroundColor: fg,
-      child: Text(initials(profile.name).substring(0, 1), style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w700)),
+      child: Text(
+        initials(profile.name).substring(0, 1),
+        style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
 
 /// Vertical icon + label button (Export PDF / Download / Share ...).
 class ActionTile extends StatelessWidget {
-  const ActionTile({super.key, required this.icon, required this.label, this.onTap, this.height = 84, this.radius = 20});
+  const ActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.onTap,
+    this.height = 84,
+    this.radius = 20,
+  });
 
   final IconData icon;
   final String label;
@@ -425,7 +498,10 @@ class ActionTile extends StatelessWidget {
           children: [
             Icon(icon, size: 22, color: fg),
             const SizedBox(height: 6),
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: fg)),
+            Text(
+              label,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: fg),
+            ),
           ],
         ),
       ),
@@ -461,7 +537,12 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Text(text, style: TextStyle(fontSize: size, fontWeight: FontWeight.w700))),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: size, fontWeight: FontWeight.w700),
+          ),
+        ),
         ?trailing,
       ],
     );
@@ -508,7 +589,13 @@ class NoteRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(22)),
-      child: Row(children: [Icon(icon, size: 22), const SizedBox(width: 12), Expanded(child: child)]),
+      child: Row(
+        children: [
+          Icon(icon, size: 22),
+          const SizedBox(width: 12),
+          Expanded(child: child),
+        ],
+      ),
     );
   }
 }
@@ -530,9 +617,17 @@ class EmptyState extends StatelessWidget {
         children: [
           IconBadge(icon: icon, bg: AppColors.bg, fg: AppColors.ink, size: 56, radius: 18, iconSize: 26),
           const SizedBox(height: 12),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 4),
-          Text(body, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4)),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
+          ),
           if (action != null) ...[const SizedBox(height: 16), action!],
         ],
       ),
@@ -584,7 +679,14 @@ Future<T?> showAppSheet<T>(BuildContext context, {String? title, required Widget
 
 /// One option row inside a picker sheet.
 class SheetOption extends StatelessWidget {
-  const SheetOption({super.key, required this.label, required this.onTap, this.leading, this.selected = false, this.trailingText});
+  const SheetOption({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.leading,
+    this.selected = false,
+    this.trailingText,
+  });
 
   final String label;
   final VoidCallback onTap;
@@ -610,9 +712,17 @@ class SheetOption extends StatelessWidget {
               child: Row(
                 children: [
                   if (leading != null) ...[leading!, const SizedBox(width: 12)] else const SizedBox(width: 6),
-                  Expanded(child: Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: fg))),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: fg),
+                    ),
+                  ),
                   if (trailingText != null)
-                    Text(trailingText!, style: TextStyle(fontSize: 14, color: selected ? AppColors.onDarkMuted : AppColors.muted)),
+                    Text(
+                      trailingText!,
+                      style: TextStyle(fontSize: 14, color: selected ? AppColors.onDarkMuted : AppColors.muted),
+                    ),
                   const SizedBox(width: 8),
                   SizedBox(width: 24, child: selected ? const Icon(LucideIcons.check) : null),
                 ],
@@ -626,15 +736,24 @@ class SheetOption extends StatelessWidget {
 }
 
 /// Lets the person pick one option from a sheet. Returns the chosen key.
-Future<T?> pickFromSheet<T>(BuildContext context, {required String title, required Map<T, (String, IconData)> options, String? note}) {
+Future<T?> pickFromSheet<T>(
+  BuildContext context, {
+  required String title,
+  required Map<T, (String, IconData)> options,
+  String? note,
+}) {
   return showAppSheet<T>(
     context,
     title: title,
     builder: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (note != null) ...[Text(note, style: const TextStyle(fontSize: 15, color: AppColors.muted)), const SizedBox(height: 12)],
-        for (final e in options.entries) SheetOption(label: e.value.$1, leading: Icon(e.value.$2), onTap: () => Navigator.pop(ctx, e.key)),
+        if (note != null) ...[
+          Text(note, style: const TextStyle(fontSize: 15, color: AppColors.muted)),
+          const SizedBox(height: 12),
+        ],
+        for (final e in options.entries)
+          SheetOption(label: e.value.$1, leading: Icon(e.value.$2), onTap: () => Navigator.pop(ctx, e.key)),
       ],
     ),
   );
@@ -655,7 +774,10 @@ Future<T?> runBusy<T>(BuildContext context, Future<T> Function() task, {String? 
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const PopScope(canPop: false, child: Center(child: CircularProgressIndicator(color: Colors.white))),
+    builder: (_) => const PopScope(
+      canPop: false,
+      child: Center(child: CircularProgressIndicator(color: Colors.white)),
+    ),
   );
   try {
     final r = await task();
@@ -669,7 +791,13 @@ Future<T?> runBusy<T>(BuildContext context, Future<T> Function() task, {String? 
   }
 }
 
-Future<bool> confirm(BuildContext context, {required String title, required String body, String action = 'Delete', bool danger = true}) async {
+Future<bool> confirm(
+  BuildContext context, {
+  required String title,
+  required String body,
+  String action = 'Delete',
+  bool danger = true,
+}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -688,7 +816,13 @@ Future<bool> confirm(BuildContext context, {required String title, required Stri
   return ok ?? false;
 }
 
-Future<String?> askText(BuildContext context, {required String title, String initial = '', String action = 'Save', String hint = ''}) async {
+Future<String?> askText(
+  BuildContext context, {
+  required String title,
+  String initial = '',
+  String action = 'Save',
+  String hint = '',
+}) async {
   final ctrl = TextEditingController(text: initial);
   final v = await showDialog<String>(
     context: context,

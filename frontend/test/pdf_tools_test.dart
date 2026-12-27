@@ -16,8 +16,10 @@ void main() {
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('docvault_pdf');
     // path_provider has no host implementation in tests; point it at tmp.
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (_) async => tmp.path);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => tmp.path,
+    );
   });
   tearDown(() => tmp.delete(recursive: true));
 
@@ -29,7 +31,10 @@ void main() {
   }
 
   test('photos to PDF, merge with a PDF, then extract pages', () async {
-    final twoPhotos = await files.combineToPdf([photo('a.jpg', 300, 400), photo('b.png', 400, 300)], p.join(tmp.path, 'photos.pdf'));
+    final twoPhotos = await files.combineToPdf([
+      photo('a.jpg', 300, 400),
+      photo('b.png', 400, 300),
+    ], p.join(tmp.path, 'photos.pdf'));
     expect(await files.pageCount(twoPhotos), 2);
 
     final merged = await files.combineToPdf([twoPhotos, photo('c.jpg', 200, 200)], p.join(tmp.path, 'merged.pdf'));

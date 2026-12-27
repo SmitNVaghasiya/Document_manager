@@ -21,20 +21,20 @@ class Group {
   bool get pinned => pinnedAt != null;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'category': category,
-        'profileId': profileId,
-        'createdAt': createdAt.toIso8601String(),
-        'pinnedAt': pinnedAt?.toIso8601String(),
-      };
+    'id': id,
+    'name': name,
+    'category': category,
+    'profileId': profileId,
+    'createdAt': createdAt.toIso8601String(),
+    'pinnedAt': pinnedAt?.toIso8601String(),
+  };
 
   factory Group.fromJson(Map<String, dynamic> j) => Group(
-        id: j['id'] as String,
-        name: j['name'] as String? ?? 'Group',
-        category: j['category'] as String? ?? 'Other',
-        profileId: j['profileId'] as String,
-        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
-        pinnedAt: j['pinnedAt'] == null ? null : DateTime.tryParse(j['pinnedAt'] as String),
-      );
+    id: j['id'] as String,
+    name: j['name'] as String? ?? 'Group',
+    category: j['category'] as String? ?? 'Other',
+    profileId: j['profileId'] as String,
+    createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
+    pinnedAt: j['pinnedAt'] == null ? null : DateTime.tryParse(j['pinnedAt'] as String),
+  );
 }

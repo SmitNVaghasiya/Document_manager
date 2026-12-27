@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
@@ -95,7 +95,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
         !await confirm(
           context,
           title: 'Switch to this vault?',
-          body: 'Your current vault stays in ${vault.storage.displayPath(vault.root!)}. You can switch back from here any time.',
+          body:
+              'Your current vault stays in ${vault.storage.displayPath(vault.root!)}. You can switch back from here any time.',
           action: 'Switch',
           danger: false,
         )) {
@@ -132,15 +133,23 @@ class _RestoreScreenState extends State<RestoreScreen> {
           const SizedBox(height: 4),
           Row(
             children: [
-              if (found != null) Expanded(child: TextButton(onPressed: _chooseFolder, child: const Text('Choose a different folder'))),
-              Expanded(child: TextButton(onPressed: _importZip, child: const Text('Import backup .zip'))),
+              if (found != null)
+                Expanded(
+                  child: TextButton(onPressed: _chooseFolder, child: const Text('Choose a different folder')),
+                ),
+              Expanded(
+                child: TextButton(onPressed: _importZip, child: const Text('Import backup .zip')),
+              ),
             ],
           ),
         ],
       ),
       children: [
         const Text('New phone setup', style: TextStyle(fontSize: 14, color: AppColors.muted)),
-        const Text('Restore your vault', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
+        const Text(
+          'Restore your vault',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5),
+        ),
         const Text(
           'Copy your DocVault folder to this phone, then point the app at it. A backup zip works too.',
           style: TextStyle(fontSize: 15, color: AppColors.muted, height: 1.45),
@@ -161,13 +170,20 @@ class _RestoreScreenState extends State<RestoreScreen> {
               const SizedBox(width: 14),
               Expanded(
                 child: found == null
-                    ? const TwoLine(title: 'No vault found yet', subtitle: 'Looked in Downloads and Internal storage', titleSize: 17)
+                    ? const TwoLine(
+                        title: 'No vault found yet',
+                        subtitle: 'Looked in Downloads and Internal storage',
+                        titleSize: 17,
+                      )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text('Vault found', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 2),
-                          Text(vault.storage.displayPath(_path!), style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+                          Text(
+                            vault.storage.displayPath(_path!),
+                            style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                          ),
                           Text(
                             '${plural(found.profiles.length, 'profile')} · ${plural(docs, 'document')} · ${fmtSize(_size)}',
                             style: const TextStyle(fontSize: 14, color: AppColors.muted),
@@ -211,7 +227,10 @@ class _Item extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(color: warn ? AppColors.warnBg : AppColors.surface, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(
+        color: warn ? AppColors.warnBg : AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+      ),
       child: Row(
         children: [
           Icon(icon, size: 20, color: warn ? AppColors.accent : AppColors.ok),

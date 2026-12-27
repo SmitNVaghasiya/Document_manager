@@ -44,18 +44,22 @@ Tests: `test/widget_test.dart`, `test/screens_test.dart`, `test/pdf_tools_test.d
 ```bash
 flutter pub get
 flutter analyze            # must be 0 issues
+dart format lib test       # page width 120 (analysis_options.yaml)
 flutter test               # the gate; run mid-task and at the end
-flutter build apk --release   # slow; only at the end
+pwsh ../scripts/build.ps1  # release APKs per ABI, build number = commit count; slow, only at the end
 ```
+Python: not on PATH — use `uv run`.
 
 ## Rules for working here
 - **Logic goes in `DocumentProvider`** (or a service), not in screens. Non-trivial logic gets a test.
 - **Look comes from the theme and `widgets/ui.dart`.** No hex colours or font sizes in screens; reuse shared widgets before writing new ones.
 - **Never lose a user's file.** Deletes always confirm; replacing a doc moves the old copy to History. Write the manifest before deleting files where possible.
 - **The vault must stay a readable plain folder.** No encryption, no database, no hidden formats — the user's backup is "copy the folder".
-- **New packages** only when Flutter or an existing package can't do it.
+- **New packages** only when Flutter or an existing package can't do it. Import `package:material_ui/material_ui.dart`, not `flutter/material.dart` (deprecated since Flutter 3.47).
 - State: `provider` + `ChangeNotifier`. No Riverpod/Bloc.
 - Full quality gate: the `flutter-check` agent (`.claude/agents/flutter-check.md`, read-only). Send "check" at the end of a task, in the background.
+- **Emulator QA (only when the owner asks):** AVD `s22fe_api34`, **always headless**: `emulator -avd s22fe_api34 -no-window -no-snapshot-save -no-boot-anim` (emulator.exe lives in `%LOCALAPPDATA%/Android/Sdk/emulator`). Every adb call uses `-s emulator-*` (owner's phone may be plugged in); in Git Bash set `MSYS_NO_PATHCONV=1` or `/sdcard` paths get mangled. Install `app-x86_64-release.apk`. Drive with `adb shell input` + `adb exec-out screencap -p`. Test files: `../Photos_Cleaner/Tmp_Photos/`. No camera / Play on the emulator.
+- Design reviews: project skills `apple-design`, `apple-motion` in `.claude/skills/` (local, gitignored).
 
 ## Git
 - **The owner commits.** Agents `git add` only, and give the one-line message first.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -45,7 +45,11 @@ class DocSearchBar extends StatelessWidget {
           return const [
             Padding(
               padding: EdgeInsets.all(20),
-              child: EmptyState(icon: LucideIcons.searchX, title: 'No matches', body: 'Try another word, or switch profile on Home.'),
+              child: EmptyState(
+                icon: LucideIcons.searchX,
+                title: 'No matches',
+                body: 'Try another word, or switch profile on Home.',
+              ),
             ),
           ];
         }
@@ -54,14 +58,16 @@ class DocSearchBar extends StatelessWidget {
           const SizedBox(height: 8),
           for (final g in groups) row(GroupRow(group: g)),
           for (final d in docs)
-            row(DocRow(
-              doc: d,
-              muted: d.isArchived,
-              onTap: () {
-                controller.closeView(null);
-                openDoc(context, d);
-              },
-            )),
+            row(
+              DocRow(
+                doc: d,
+                muted: d.isArchived,
+                onTap: () {
+                  controller.closeView(null);
+                  openDoc(context, d);
+                },
+              ),
+            ),
         ];
       },
     );

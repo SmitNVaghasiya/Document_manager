@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -32,18 +32,19 @@ class Shell extends StatelessWidget {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) shellTab.value = Tabs.home;
         },
+        // Nav lives in bottomNavigationBar (not a Stack) so floating snackbars sit above it.
         child: Scaffold(
-          body: Stack(
-            children: [
-              SafeArea(
-                bottom: false,
-                child: IndexedStack(
-                  index: tab,
-                  children: const [HomeScreen(), LibraryScreen(), RemindersScreen(), MoreScreen()],
-                ),
-              ),
-              Positioned(left: 20, right: 20, bottom: 0, child: SafeArea(minimum: const EdgeInsets.only(bottom: 28), child: _NavBar(tab: tab))),
-            ],
+          extendBody: true,
+          body: SafeArea(
+            bottom: false,
+            child: IndexedStack(
+              index: tab,
+              children: const [HomeScreen(), LibraryScreen(), RemindersScreen(), MoreScreen()],
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+            child: _NavBar(tab: tab),
           ),
         ),
       ),
@@ -70,7 +71,12 @@ class _NavBar extends StatelessWidget {
           backgroundColor: selected ? Colors.white : Colors.transparent,
           foregroundColor: selected ? AppColors.ink : Colors.white,
         ),
-        icon: Badge(isLabelVisible: dot, smallSize: 9, backgroundColor: const Color(0xFFFF8A3D), child: Icon(icon, size: 24)),
+        icon: Badge(
+          isLabelVisible: dot,
+          smallSize: 9,
+          backgroundColor: const Color(0xFFFF8A3D),
+          child: Icon(icon, size: 24),
+        ),
       );
     }
 

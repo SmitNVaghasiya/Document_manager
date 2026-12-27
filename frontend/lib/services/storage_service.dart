@@ -19,10 +19,10 @@ class VaultData {
     List<Doc>? docs,
     List<String>? categories,
     this.keepInSync = true,
-  })  : profiles = profiles ?? [],
-        groups = groups ?? [],
-        docs = docs ?? [],
-        categories = categories ?? [];
+  }) : profiles = profiles ?? [],
+       groups = groups ?? [],
+       docs = docs ?? [],
+       categories = categories ?? [];
 
   final List<Profile> profiles;
   final List<Group> groups;
@@ -33,15 +33,15 @@ class VaultData {
   bool keepInSync;
 
   Map<String, dynamic> toJson() => {
-        'app': AppConstants.appName,
-        'version': AppConstants.manifestVersion,
-        'updatedAt': DateTime.now().toIso8601String(),
-        'settings': {'keepInSync': keepInSync},
-        'categories': categories,
-        'profiles': profiles.map((e) => e.toJson()).toList(),
-        'groups': groups.map((e) => e.toJson()).toList(),
-        'documents': docs.map((e) => e.toJson()).toList(),
-      };
+    'app': AppConstants.appName,
+    'version': AppConstants.manifestVersion,
+    'updatedAt': DateTime.now().toIso8601String(),
+    'settings': {'keepInSync': keepInSync},
+    'categories': categories,
+    'profiles': profiles.map((e) => e.toJson()).toList(),
+    'groups': groups.map((e) => e.toJson()).toList(),
+    'documents': docs.map((e) => e.toJson()).toList(),
+  };
 
   factory VaultData.fromJson(Map<String, dynamic> j) {
     List<Map<String, dynamic>> list(String k) => ((j[k] as List?) ?? const []).cast<Map<String, dynamic>>();
@@ -112,7 +112,7 @@ class StorageService {
   Future<String> _free(String root, String desired, {String? current}) async {
     final ext = p.posix.extension(desired);
     final stem = desired.substring(0, desired.length - ext.length);
-    for (var i = 1;; i++) {
+    for (var i = 1; ; i++) {
       final cand = i == 1 ? desired : '$stem ($i)$ext';
       if (cand == current) return cand;
       if (current != null && _caseInsensitive && cand.toLowerCase() == current.toLowerCase()) return cand;

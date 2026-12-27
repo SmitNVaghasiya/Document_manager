@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -10,7 +10,7 @@ import '../utils/constants.dart';
 import '../utils/theme.dart';
 import 'ui.dart';
 
-/// "Blood test report / Medical · Dad · 22 Oct 2026" row.
+/// "Blood test report / Medical · Dad · Added 22 Oct 2026" row.
 class DocRow extends StatelessWidget {
   const DocRow({super.key, required this.doc, this.subtitle, this.trailing, this.onTap, this.muted = false});
 
@@ -24,15 +24,28 @@ class DocRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final vault = context.read<DocumentProvider>();
     final style = CategoryStyle.of(doc.category);
-    final sub = subtitle ?? '${doc.category} · ${vault.ownerLabel(doc)} · ${fmtDate(doc.addedAt)}';
+    final sub =
+        subtitle ??
+        '${doc.category} · ${vault.ownerLabel(doc)} · ${doc.expiry != null ? 'Expires ${fmtDate(doc.expiry!)}' : 'Added ${fmtDate(doc.addedAt)}'}';
     return Tile(
       color: muted ? AppColors.line : AppColors.surface,
       onTap: onTap ?? () => openDoc(context, doc),
       child: Row(
         children: [
-          IconBadge(icon: style.icon, bg: muted ? AppColors.surface : style.bg, fg: muted ? AppColors.muted2 : style.fg),
+          IconBadge(
+            icon: style.icon,
+            bg: muted ? AppColors.surface : style.bg,
+            fg: muted ? AppColors.muted2 : style.fg,
+          ),
           const SizedBox(width: 12),
-          Expanded(child: TwoLine(title: doc.name, subtitle: sub, titleSize: 16, subtitleColor: muted ? AppColors.muted2 : AppColors.muted)),
+          Expanded(
+            child: TwoLine(
+              title: doc.name,
+              subtitle: sub,
+              titleSize: 16,
+              subtitleColor: muted ? AppColors.muted2 : AppColors.muted,
+            ),
+          ),
           if (doc.pinned && trailing == null) const Icon(Icons.favorite, size: 18, color: AppColors.ink),
           ?trailing,
         ],
@@ -52,7 +65,10 @@ class DaysLeft extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text('$days', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.accent)),
+        Text(
+          '$days',
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.accent),
+        ),
         Text(days == 1 ? 'day left' : 'days left', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
       ],
     );
@@ -73,12 +89,16 @@ String expiryText(Doc d) {
 Widget? expiryPill(DocumentProvider v, Doc d, {double height = 30, bool withName = false}) {
   final left = d.daysLeft() ?? 0;
   return switch (v.expiryState(d)) {
-    ExpiryState.expired =>
-      StatusPill(withName ? '${d.name} expired' : 'Expired', bg: AppColors.dangerBg, fg: AppColors.danger, height: height),
+    ExpiryState.expired => StatusPill(
+      withName ? '${d.name} expired' : 'Expired',
+      bg: AppColors.dangerBg,
+      fg: AppColors.danger,
+      height: height,
+    ),
     ExpiryState.soon => StatusPill(
-        withName ? '${d.name} · ${expiryText(d)}' : (left == 0 ? 'Expires today' : 'Expires in ${plural(left, 'day')}'),
-        height: height,
-      ),
+      withName ? '${d.name} · ${expiryText(d)}' : (left == 0 ? 'Expires today' : 'Expires in ${plural(left, 'day')}'),
+      height: height,
+    ),
     ExpiryState.valid => withName ? null : StatusPill('Valid', bg: AppColors.okBg, fg: AppColors.ok, height: height),
     ExpiryState.none => null,
   };

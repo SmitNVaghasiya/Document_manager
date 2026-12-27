@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -23,7 +23,9 @@ class StorageScreen extends StatelessWidget {
       header: const TopBar(title: 'Storage & folders'),
       bottom: Row(
         children: [
-          Expanded(child: PillButton(label: 'Back up now', onTap: () => _backup(context, v))),
+          Expanded(
+            child: PillButton(label: 'Back up now', onTap: () => _backup(context, v)),
+          ),
           const SizedBox(width: 10),
           CircleBtn(
             icon: LucideIcons.folderOpen,
@@ -48,7 +50,10 @@ class StorageScreen extends StatelessWidget {
             children: [
               const Text('Your vault folder', style: TextStyle(fontSize: 13, color: AppColors.onDarkMuted)),
               const SizedBox(height: 2),
-              Text(v.storage.displayPath(v.root!), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
+              Text(
+                v.storage.displayPath(v.root!),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
+              ),
               const SizedBox(height: 2),
               FutureBuilder<int>(
                 future: v.storage.folderSize(v.root!),
@@ -110,7 +115,9 @@ class StorageScreen extends StatelessWidget {
     final err = await runBusy(context, () => v.moveVaultTo(picked));
     if (!context.mounted) return;
     if (err != null) return toast(context, err);
-    if (v.root != old) toast(context, 'Vault copied. The old folder ${v.storage.displayPath(old)} can be deleted when you are ready.');
+    if (v.root != old) {
+      toast(context, 'Vault copied. The old folder ${v.storage.displayPath(old)} can be deleted when you are ready.');
+    }
   }
 }
 
@@ -129,7 +136,9 @@ class _Tree extends StatelessWidget {
         for (final g in v.data.groups.where((g) => g.profileId == pr.id && g.category == c)) {
           rows.add((3, LucideIcons.folder, g.name, plural(v.docsInGroup(g.id).length, 'file')));
         }
-        if (mine.any((d) => d.category == c && d.isArchived)) rows.add((3, LucideIcons.history, AppConstants.historyFolder, null));
+        if (mine.any((d) => d.category == c && d.isArchived)) {
+          rows.add((3, LucideIcons.history, AppConstants.historyFolder, null));
+        }
       }
     }
     const maxRows = 12;
@@ -141,7 +150,10 @@ class _Tree extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(padding: EdgeInsets.only(bottom: 6), child: Text('How it is stored', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6),
+            child: Text('How it is stored', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
           for (final (depth, icon, label, trailing) in shown)
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 36),
@@ -152,10 +164,12 @@ class _Tree extends StatelessWidget {
                     Icon(icon, size: 18, color: depth == 0 ? AppColors.ink : AppColors.muted2),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 15, fontWeight: depth == 0 ? FontWeight.w600 : FontWeight.w400)),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15, fontWeight: depth == 0 ? FontWeight.w600 : FontWeight.w400),
+                      ),
                     ),
                     if (trailing != null) Text(trailing, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
                   ],
@@ -165,7 +179,10 @@ class _Tree extends StatelessWidget {
           if (rows.length > maxRows)
             Padding(
               padding: const EdgeInsets.only(left: 20, bottom: 4),
-              child: Text('… and ${rows.length - maxRows} more folders', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              child: Text(
+                '… and ${rows.length - maxRows} more folders',
+                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
             ),
           const Divider(color: AppColors.line, height: 9),
           const SizedBox(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -57,18 +57,28 @@ class PinnedCard extends StatelessWidget {
               children: [
                 IconBadge(icon: style.icon, bg: style.bg, fg: style.fg, radius: 16),
                 const Spacer(),
-                Semantics(label: 'Pinned', child: Icon(Icons.favorite, size: 24, color: fg)),
+                Semantics(
+                  label: 'Pinned',
+                  child: Icon(Icons.favorite, size: 24, color: fg),
+                ),
               ],
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: fg)),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: fg),
+                ),
                 const SizedBox(height: 2),
-                Text(sub,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: dark ? AppColors.onDarkMuted : AppColors.muted)),
+                Text(
+                  sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: dark ? AppColors.onDarkMuted : AppColors.muted),
+                ),
               ],
             ),
           ],

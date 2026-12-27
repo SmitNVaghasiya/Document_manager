@@ -34,13 +34,26 @@ void main() {
   test('files are placed as Profile/Category/Group/NN name and follow renames', () async {
     final g = await vault.createGroup('College results', 'Education', vault.me.id);
     for (final n in ['Sem 1', 'Sem 2']) {
-      await vault.addDocuments(picked: [await file('$n.txt')], combine: false, name: n, category: 'Education', profileId: vault.me.id, groupId: g.id);
+      await vault.addDocuments(
+        picked: [await file('$n.txt')],
+        combine: false,
+        name: n,
+        category: 'Education',
+        profileId: vault.me.id,
+        groupId: g.id,
+      );
     }
     final docs = vault.docsInGroup(g.id);
-    expect(docs.map((d) => d.path), ['Smit/Education/College results/01 Sem 1.txt', 'Smit/Education/College results/02 Sem 2.txt']);
+    expect(docs.map((d) => d.path), [
+      'Smit/Education/College results/01 Sem 1.txt',
+      'Smit/Education/College results/02 Sem 2.txt',
+    ]);
 
     await vault.reorderGroup(g.id, 1, 0);
-    expect(vault.docsInGroup(g.id).map((d) => d.path), ['Smit/Education/College results/01 Sem 2.txt', 'Smit/Education/College results/02 Sem 1.txt']);
+    expect(vault.docsInGroup(g.id).map((d) => d.path), [
+      'Smit/Education/College results/01 Sem 2.txt',
+      'Smit/Education/College results/02 Sem 1.txt',
+    ]);
 
     g.name = 'Degree';
     vault.me.name = 'Smit V';
@@ -57,8 +70,7 @@ void main() {
       category: 'ID',
       profileId: vault.me.id,
       expiry: DateTime.now().subtract(const Duration(days: 3)),
-    ))
-        .single;
+    )).single;
     await vault.togglePin(old);
     expect(vault.expired, [old]);
 
@@ -70,8 +82,7 @@ void main() {
       profileId: vault.me.id,
       expiry: DateTime.now().add(const Duration(days: 3650)),
       replacing: old,
-    ))
-        .single;
+    )).single;
     expect(old.isArchived, isTrue);
     expect(old.path, 'Smit/ID/History/Passport.txt');
     expect(fresh.path, 'Smit/ID/Passport.txt');
@@ -85,7 +96,8 @@ void main() {
     expect(again!.profiles.single.name, 'Smit');
 
     final now = DateTime(2026, 10, 25, 23, 59);
-    Doc d(DateTime e) => Doc(id: 'x', name: 'x', category: 'ID', profileId: 'p', path: 'x.pdf', addedAt: now, expiry: e);
+    Doc d(DateTime e) =>
+        Doc(id: 'x', name: 'x', category: 'ID', profileId: 'p', path: 'x.pdf', addedAt: now, expiry: e);
     expect(d(DateTime(2026, 10, 26)).daysLeft(now), 1);
     expect(d(DateTime(2026, 10, 25)).isExpired(now), isFalse);
     expect(d(DateTime(2026, 10, 24)).isExpired(now), isTrue);
@@ -100,8 +112,7 @@ void main() {
         category: cat,
         profileId: profileId ?? vault.me.id,
         expiry: expiry,
-      ))
-          .single;
+      )).single;
 
   test('backup zip restores everything on a "new phone"', () async {
     await addOne('Passport', expiry: DateTime(2030));
@@ -133,7 +144,11 @@ void main() {
     expect(vault.root, p.join(tmp.path, 'Elsewhere', 'DocVault'));
     expect(File(vault.absPath(d)).existsSync(), isTrue);
     expect(File(p.join(oldRoot, 'docvault.json')).existsSync(), isTrue, reason: 'old copy left untouched');
-    expect(await vault.moveVaultTo(p.join(tmp.path, 'Elsewhere', 'DocVault')), isNull, reason: 'same folder is a no-op');
+    expect(
+      await vault.moveVaultTo(p.join(tmp.path, 'Elsewhere', 'DocVault')),
+      isNull,
+      reason: 'same folder is a no-op',
+    );
   });
 
   test('several picked files become separate documents named after the files', () async {
@@ -182,10 +197,24 @@ void main() {
 
   test('moving a document into a group numbers it last', () async {
     final g = await vault.createGroup('Receipts', 'Property', vault.me.id);
-    await vault.addDocuments(picked: [await file('a.txt')], combine: false, name: 'Jan', category: 'Property', profileId: vault.me.id, groupId: g.id);
+    await vault.addDocuments(
+      picked: [await file('a.txt')],
+      combine: false,
+      name: 'Jan',
+      category: 'Property',
+      profileId: vault.me.id,
+      groupId: g.id,
+    );
     final loose = await addOne('Feb', cat: 'Property');
-    await vault.updateDetails(loose,
-        name: 'Feb', category: 'Property', profileId: vault.me.id, groupId: g.id, expiry: null, remind: true);
+    await vault.updateDetails(
+      loose,
+      name: 'Feb',
+      category: 'Property',
+      profileId: vault.me.id,
+      groupId: g.id,
+      expiry: null,
+      remind: true,
+    );
     expect(vault.docsInGroup(g.id).map((d) => d.name), ['Jan', 'Feb']);
     expect(loose.path, 'Smit/Property/Receipts/02 Feb.txt');
   });

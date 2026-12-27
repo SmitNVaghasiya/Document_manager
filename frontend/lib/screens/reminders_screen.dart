@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -40,14 +40,26 @@ class _RemindersScreenState extends State<RemindersScreen> {
         PageTitle(
           'Reminders',
           subtitle: 'Alerts start $window before expiry',
-          actions: [CircleBtn(icon: LucideIcons.settings, label: 'Reminder settings', onTap: () => _showSettings(context))],
+          actions: [
+            CircleBtn(icon: LucideIcons.settings, label: 'Reminder settings', onTap: () => _showSettings(context)),
+          ],
         ),
         const SizedBox(height: 18),
         Row(
           children: [
-            ChoicePill(label: 'Active · $active', selected: !_history, height: 48, onTap: () => setState(() => _history = false)),
+            ChoicePill(
+              label: 'Active · ${active + upcoming.length + snoozed.length}', // = rows shown in this tab
+              selected: !_history,
+              height: 48,
+              onTap: () => setState(() => _history = false),
+            ),
             const SizedBox(width: 8),
-            ChoicePill(label: 'History · ${history.length}', selected: _history, height: 48, onTap: () => setState(() => _history = true)),
+            ChoicePill(
+              label: 'History · ${history.length}',
+              selected: _history,
+              height: 48,
+              onTap: () => setState(() => _history = true),
+            ),
           ],
         ),
         const SizedBox(height: 18),
@@ -76,7 +88,12 @@ class _RemindersScreenState extends State<RemindersScreen> {
             const SectionTitle('Expiring soon', size: 16),
             const SizedBox(height: 12),
             Gapped([
-              for (final d in soon) DocRow(doc: d, subtitle: '${v.ownerLabel(d)} · ${fmtDate(d.expiry!)}', trailing: DaysLeft(d.daysLeft()!)),
+              for (final d in soon)
+                DocRow(
+                  doc: d,
+                  subtitle: '${v.ownerLabel(d)} · ${fmtDate(d.expiry!)}',
+                  trailing: DaysLeft(d.daysLeft()!),
+                ),
             ]),
             const SizedBox(height: 18),
           ],
@@ -121,11 +138,13 @@ class _RemindersScreenState extends State<RemindersScreen> {
             const Text('Each person can have their own reminder window.', style: TextStyle(color: AppColors.muted)),
             const SizedBox(height: 16),
             for (final pr in vv.profiles) ...[
-              Row(children: [
-                Avatar(pr, size: 32),
-                const SizedBox(width: 10),
-                Text(pr.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-              ]),
+              Row(
+                children: [
+                  Avatar(pr, size: 32),
+                  const SizedBox(width: 10),
+                  Text(pr.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                ],
+              ),
               const SizedBox(height: 8),
               Segmented<int>(
                 options: AppConstants.remindOptions,
@@ -176,7 +195,9 @@ class _ExpiredCard extends StatelessWidget {
             children: [
               IconBadge(icon: style.icon, bg: style.bg, fg: style.fg),
               const SizedBox(width: 12),
-              Expanded(child: TwoLine(title: doc.name, subtitle: '${v.ownerLabel(doc)} · expired ${fmtDate(doc.expiry!)}')),
+              Expanded(
+                child: TwoLine(title: doc.name, subtitle: '${v.ownerLabel(doc)} · expired ${fmtDate(doc.expiry!)}'),
+              ),
               ?expiryPill(v, doc, height: 26),
             ],
           ),
@@ -184,7 +205,11 @@ class _ExpiredCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: PillButton(label: 'Upload renewed copy', height: 48, onTap: () => showUploadSheet(context, replacing: doc)),
+                child: PillButton(
+                  label: 'Upload renewed copy',
+                  height: 48,
+                  onTap: () => showUploadSheet(context, replacing: doc),
+                ),
               ),
               const SizedBox(width: 8),
               SoftPill(

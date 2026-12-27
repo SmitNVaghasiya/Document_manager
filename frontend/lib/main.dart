@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -12,12 +12,14 @@ import 'widgets/ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
-    systemNavigationBarColor: AppColors.bg,
-    systemNavigationBarIconBrightness: Brightness.dark,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      systemNavigationBarColor: AppColors.bg,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+  );
   final vault = DocumentProvider();
   await vault.init();
   runApp(ChangeNotifierProvider.value(value: vault, child: const DocVaultApp()));
@@ -73,7 +75,10 @@ class _LockGateState extends State<LockGate> {
   void initState() {
     super.initState();
     _listener = AppLifecycleListener(
-      onHide: () => _hiddenAt ??= DateTime.now(),
+      onHide: () {
+        // A slow PIN entry (app or profile unlock) would otherwise relock right after unlocking.
+        if (!context.read<DocumentProvider>().auth.busy) _hiddenAt ??= DateTime.now();
+      },
       onShow: () {
         final away = _hiddenAt == null ? Duration.zero : DateTime.now().difference(_hiddenAt!);
         _hiddenAt = null;
@@ -103,10 +108,13 @@ class _LockGateState extends State<LockGate> {
   @override
   Widget build(BuildContext context) {
     // Stack keeps pages alive underneath, so nothing is lost after unlocking.
-    return Stack(fit: StackFit.expand, children: [
-      ExcludeSemantics(excluding: _locked, child: widget.child),
-      if (_locked) Positioned.fill(child: _lockScreen()),
-    ]);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ExcludeSemantics(excluding: _locked, child: widget.child),
+        if (_locked) Positioned.fill(child: _lockScreen()),
+      ],
+    );
   }
 
   Widget _lockScreen() {
@@ -118,12 +126,22 @@ class _LockGateState extends State<LockGate> {
           child: Column(
             children: [
               const Spacer(),
-              const IconBadge(icon: LucideIcons.lock, bg: AppColors.surface, fg: AppColors.ink, size: 80, radius: 40, iconSize: 34),
+              const IconBadge(
+                icon: LucideIcons.lock,
+                bg: AppColors.surface,
+                fg: AppColors.ink,
+                size: 80,
+                radius: 40,
+                iconSize: 34,
+              ),
               const SizedBox(height: 20),
               const Text('DocVault is locked', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              const Text('Use your fingerprint, face or phone PIN to open.',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: AppColors.muted)),
+              const Text(
+                'Use your fingerprint, face or phone PIN to open.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, color: AppColors.muted),
+              ),
               const Spacer(),
               PillButton(label: 'Unlock', icon: LucideIcons.fingerprint, onTap: _unlock),
             ],

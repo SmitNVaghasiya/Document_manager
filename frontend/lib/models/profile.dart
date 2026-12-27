@@ -25,22 +25,22 @@ class Profile {
   String possessive(String thing) => isMe ? 'Your $thing' : "$name's $thing";
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'relation': relation,
-        'color': color,
-        'locked': locked,
-        'remindDays': remindDays,
-        'isMe': isMe,
-      };
+    'id': id,
+    'name': name,
+    'relation': relation,
+    'color': color,
+    'locked': locked,
+    'remindDays': remindDays,
+    'isMe': isMe,
+  };
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
-        id: j['id'] as String,
-        name: j['name'] as String? ?? 'Unnamed',
-        relation: j['relation'] as String? ?? 'Other',
-        color: (j['color'] as num?)?.toInt() ?? 0,
-        locked: j['locked'] as bool? ?? false,
-        remindDays: (j['remindDays'] as num?)?.toInt() ?? 30,
-        isMe: j['isMe'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String? ?? 'Unnamed',
+    relation: j['relation'] as String? ?? 'Other',
+    color: (j['color'] as num?)?.toInt() ?? 0,
+    locked: j['locked'] as bool? ?? false,
+    remindDays: (j['remindDays'] as num?)?.toInt() ?? 30,
+    isMe: j['isMe'] as bool? ?? false,
+  );
 }

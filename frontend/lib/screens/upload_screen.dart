@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
@@ -121,11 +121,21 @@ class _UploadSheetState extends State<UploadSheet> {
   }
 
   Future<void> _takePhoto() async {
-    final f = await vault.files.takePhoto();
-    if (f != null) _addFiles([f], camera: true);
+    try {
+      final f = await vault.files.takePhoto();
+      if (f != null) _addFiles([f], camera: true);
+    } catch (e) {
+      if (mounted) toast(context, 'Camera failed: ${errorText(e)}');
+    }
   }
 
-  Future<void> _chooseFiles() async => _addFiles(await vault.files.pickFiles(), camera: false);
+  Future<void> _chooseFiles() async {
+    try {
+      _addFiles(await vault.files.pickFiles(), camera: false);
+    } catch (e) {
+      if (mounted) toast(context, 'Could not open files: ${errorText(e)}');
+    }
+  }
 
   Future<void> _pickExpiry() async {
     final now = DateTime.now();
@@ -187,7 +197,13 @@ class _UploadSheetState extends State<UploadSheet> {
               selected: g.id == _groupId,
               onTap: () => Navigator.pop(ctx, g),
             ),
-          PillButton(label: 'New group', icon: LucideIcons.folderPlus, dark: false, height: 56, onTap: () => Navigator.pop(ctx, #create)),
+          PillButton(
+            label: 'New group',
+            icon: LucideIcons.folderPlus,
+            dark: false,
+            height: 56,
+            onTap: () => Navigator.pop(ctx, #create),
+          ),
         ],
       ),
     );
@@ -214,8 +230,15 @@ class _UploadSheetState extends State<UploadSheet> {
     setState(() => _saving = true);
     try {
       if (widget.editing case final d?) {
-        await vault.updateDetails(d,
-            name: _name.text.trim(), category: _category, profileId: _profileId, groupId: _groupId, expiry: _expiry, remind: _remind);
+        await vault.updateDetails(
+          d,
+          name: _name.text.trim(),
+          category: _category,
+          profileId: _profileId,
+          groupId: _groupId,
+          expiry: _expiry,
+          remind: _remind,
+        );
       } else {
         await vault.addDocuments(
           picked: _files,
@@ -233,10 +256,10 @@ class _UploadSheetState extends State<UploadSheet> {
       final msg = widget.editing != null
           ? 'Details saved'
           : widget.replacing != null
-              ? 'Renewed copy saved. Old one moved to History.'
-              : separate
-                  ? '${_files.length} documents saved'
-                  : 'Saved to your vault';
+          ? 'Renewed copy saved. Old one moved to History.'
+          : separate
+          ? '${_files.length} documents saved'
+          : 'Saved to your vault';
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
       messenger.showSnackBar(SnackBar(content: Text(msg)));
@@ -251,8 +274,8 @@ class _UploadSheetState extends State<UploadSheet> {
   String get _title => widget.editing != null
       ? 'Edit details'
       : widget.replacing != null
-          ? 'Upload renewed copy'
-          : 'Add document';
+      ? 'Upload renewed copy'
+      : 'Add document';
 
   @override
   Widget build(BuildContext context) {
@@ -274,7 +297,9 @@ class _UploadSheetState extends State<UploadSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Row(
                 children: [
-                  Expanded(child: Text(_title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+                  Expanded(
+                    child: Text(_title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                  ),
                   CircleBtn(icon: LucideIcons.x, label: 'Close', onTap: () => Navigator.pop(context)),
                 ],
               ),
@@ -288,7 +313,14 @@ class _UploadSheetState extends State<UploadSheet> {
                     Row(
                       children: [
                         if (v.files.canUseCamera) ...[
-                          Expanded(child: _BigChoice(icon: LucideIcons.camera, label: 'Take photo', dark: true, onTap: _takePhoto)),
+                          Expanded(
+                            child: _BigChoice(
+                              icon: LucideIcons.camera,
+                              label: 'Take photo',
+                              dark: true,
+                              onTap: _takePhoto,
+                            ),
+                          ),
                           const SizedBox(width: 10),
                         ],
                         Expanded(
@@ -356,7 +388,10 @@ class _UploadSheetState extends State<UploadSheet> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [FieldLabel('Belongs to'), _PickerField(text: profile.label, onTap: _pickProfile)],
+                          children: [
+                            FieldLabel('Belongs to'),
+                            _PickerField(text: profile.label, onTap: _pickProfile),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -419,10 +454,10 @@ class _UploadSheetState extends State<UploadSheet> {
                 label: widget.editing != null
                     ? 'Save changes'
                     : separate
-                        ? 'Save ${_files.length} documents'
-                        : widget.replacing != null
-                            ? 'Save renewed copy'
-                            : 'Save document',
+                    ? 'Save ${_files.length} documents'
+                    : widget.replacing != null
+                    ? 'Save renewed copy'
+                    : 'Save document',
                 busy: _saving,
                 onTap: _save,
               ),
@@ -457,7 +492,10 @@ class _BigChoice extends StatelessWidget {
           children: [
             Icon(icon, color: fg, size: 24),
             const SizedBox(height: 8),
-            Text(label, style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),
@@ -483,10 +521,12 @@ class _PickerField extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(text,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15, color: muted ? AppColors.muted : AppColors.ink)),
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15, color: muted ? AppColors.muted : AppColors.ink),
+              ),
             ),
             const Icon(LucideIcons.chevronDown, size: 18),
           ],
@@ -497,7 +537,13 @@ class _PickerField extends StatelessWidget {
 }
 
 class _PickedSummary extends StatelessWidget {
-  const _PickedSummary({required this.files, required this.camera, required this.combine, required this.onAdd, required this.onClear});
+  const _PickedSummary({
+    required this.files,
+    required this.camera,
+    required this.combine,
+    required this.onAdd,
+    required this.onClear,
+  });
 
   final List<XFile> files;
   final bool camera;
@@ -509,9 +555,13 @@ class _PickedSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final first = files.first;
     final n = files.length;
-    final title = n == 1 ? (camera ? '1 photo captured' : first.name) : (camera ? '$n photos captured' : '$n files selected');
+    final title = n == 1
+        ? (camera ? '1 photo captured' : first.name)
+        : (camera ? '$n photos captured' : '$n files selected');
     final sub = n == 1
-        ? (camera ? 'Add more pages to save them as one PDF' : p.extension(first.name).replaceFirst('.', '').toUpperCase())
+        ? (camera
+              ? 'Add more pages to save them as one PDF'
+              : p.extension(first.name).replaceFirst('.', '').toUpperCase())
         : (combine ? 'Will be saved as one PDF' : 'Will be saved as $n documents');
     final canPreview = first.path.isNotEmpty && isImagePath(first.path);
     return Tile(
@@ -531,9 +581,18 @@ class _PickedSummary extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Expanded(child: TwoLine(title: title, subtitle: sub, titleSize: 14)),
+          Expanded(
+            child: TwoLine(title: title, subtitle: sub, titleSize: 14),
+          ),
           SoftPill(label: camera ? 'Add page' : 'Add file', onTap: onAdd),
-          CircleBtn(icon: LucideIcons.x, label: 'Remove files', bg: Colors.transparent, size: 40, iconSize: 16, onTap: onClear),
+          CircleBtn(
+            icon: LucideIcons.x,
+            label: 'Remove files',
+            bg: Colors.transparent,
+            size: 40,
+            iconSize: 16,
+            onTap: onClear,
+          ),
         ],
       ),
     );
@@ -553,8 +612,10 @@ Future<Group?> showNewGroupSheet(BuildContext context) {
       builder: (ctx, setState) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Keep related files together and in your own order, like semester results or tax receipts.',
-              style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4)),
+          const Text(
+            'Keep related files together and in your own order, like semester results or tax receipts.',
+            style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
+          ),
           const SizedBox(height: 16),
           FieldLabel('Name'),
           TextField(
@@ -565,15 +626,28 @@ Future<Group?> showNewGroupSheet(BuildContext context) {
           ),
           const SizedBox(height: 16),
           FieldLabel('Category'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final c in vault.categories) ChoicePill(label: c, selected: c == category, onTap: () => setState(() => category = c)),
-          ]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in vault.categories)
+                ChoicePill(label: c, selected: c == category, onTap: () => setState(() => category = c)),
+            ],
+          ),
           const SizedBox(height: 16),
           FieldLabel('Belongs to'),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final pr in vault.profiles)
-              ChoicePill(label: pr.label, selected: pr.id == profileId, onTap: () => setState(() => profileId = pr.id)),
-          ]),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final pr in vault.profiles)
+                ChoicePill(
+                  label: pr.label,
+                  selected: pr.id == profileId,
+                  onTap: () => setState(() => profileId = pr.id),
+                ),
+            ],
+          ),
           const SizedBox(height: 20),
           PillButton(
             label: 'Create group',

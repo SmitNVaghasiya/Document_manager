@@ -12,11 +12,17 @@ class AuthService {
     }
   }
 
+  /// True while our own prompt is up. The PIN screen hides the app; that must not count as "left the app".
+  bool busy = false;
+
   Future<bool> authenticate(String reason) async {
+    busy = true;
     try {
       return await _auth.authenticate(localizedReason: reason, persistAcrossBackgrounding: true);
     } catch (_) {
       return false;
+    } finally {
+      busy = false;
     }
   }
 }

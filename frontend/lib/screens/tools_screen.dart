@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path/path.dart' as p;
@@ -27,7 +27,9 @@ class ToolsScreen extends StatelessWidget {
       final picked = await files.pickFiles(imagesOnly: true);
       if (picked.isEmpty || !context.mounted) return;
       final out = await runBusy(context, () => files.combinePicked(picked, 'Photos'));
-      if (out != null && context.mounted) await showToolResult(context, out, '${plural(picked.length, 'photo')} → 1 PDF');
+      if (out != null && context.mounted) {
+        await showToolResult(context, out, '${plural(picked.length, 'photo')} → 1 PDF');
+      }
     }
 
     Future<void> merge() async {
@@ -74,15 +76,33 @@ class ToolsScreen extends StatelessWidget {
           crossAxisSpacing: 10,
           childAspectRatio: 1.15,
           children: [
-            _ToolTile(icon: LucideIcons.images, title: 'Photos to PDF', body: 'Turn photos into one PDF', onTap: photosToPdf),
+            _ToolTile(
+              icon: LucideIcons.images,
+              title: 'Photos to PDF',
+              body: 'Turn photos into one PDF',
+              onTap: photosToPdf,
+            ),
             _ToolTile(icon: LucideIcons.combine, title: 'Merge PDFs', body: 'Join PDFs in order', onTap: merge),
-            _ToolTile(icon: LucideIcons.scissors, title: 'Extract pages', body: 'Keep only the pages you need', onTap: extract),
-            _ToolTile(icon: LucideIcons.minimize2, title: 'Compress image', body: 'Smaller copy for sharing', onTap: compress),
+            _ToolTile(
+              icon: LucideIcons.scissors,
+              title: 'Extract pages',
+              body: 'Keep only the pages you need',
+              onTap: extract,
+            ),
+            _ToolTile(
+              icon: LucideIcons.minimize2,
+              title: 'Compress image',
+              body: 'Smaller copy for sharing',
+              onTap: compress,
+            ),
           ],
         ),
         const NoteRow(
           icon: LucideIcons.info,
-          child: Text('To combine files already in your vault, open a group and tap Export PDF.', style: TextStyle(fontSize: 14, height: 1.4)),
+          child: Text(
+            'To combine files already in your vault, open a group and tap Export PDF.',
+            style: TextStyle(fontSize: 14, height: 1.4),
+          ),
         ),
       ],
     );
@@ -158,7 +178,10 @@ class _ExtractPagesScreenState extends State<ExtractPagesScreen> {
     final files = context.read<DocumentProvider>().files;
     final pages = _selected.toList()..sort();
     final base = p.basenameWithoutExtension(widget.name);
-    final out = await runBusy(context, () async => files.extractPages(widget.pdfPath, pages, await files.tempPath('$base (pages).pdf')));
+    final out = await runBusy(
+      context,
+      () async => files.extractPages(widget.pdfPath, pages, await files.tempPath('$base (pages).pdf')),
+    );
     if (out != null && mounted) await showToolResult(context, out, '${plural(pages.length, 'page')} extracted');
   }
 
@@ -205,11 +228,18 @@ class _ExtractPagesScreenState extends State<ExtractPagesScreen> {
                             clipBehavior: Clip.antiAlias,
                             child: Stack(
                               children: [
-                                Positioned.fill(child: PdfPageView(document: doc, pageNumber: n, maximumDpi: 72)),
+                                Positioned.fill(
+                                  child: PdfPageView(document: doc, pageNumber: n, maximumDpi: 72),
+                                ),
                                 Positioned(
                                   right: 6,
                                   bottom: 6,
-                                  child: StatusPill('$n', bg: on ? AppColors.ink : AppColors.line, fg: on ? Colors.white : AppColors.ink, height: 24),
+                                  child: StatusPill(
+                                    '$n',
+                                    bg: on ? AppColors.ink : AppColors.line,
+                                    fg: on ? Colors.white : AppColors.ink,
+                                    height: 24,
+                                  ),
                                 ),
                               ],
                             ),

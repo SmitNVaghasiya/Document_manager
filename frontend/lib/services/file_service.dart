@@ -93,7 +93,12 @@ class FileService {
           if (jpeg == null) throw FormatException('Could not read image ${p.basename(path)}');
           final (bytes, w, h) = jpeg;
           // Fit to A4 width (595pt) keeping the aspect ratio.
-          doc = await PdfDocument.createFromJpegData(bytes, width: 595, height: 595 * h / w, sourceName: 'img-${_uuid.v4()}');
+          doc = await PdfDocument.createFromJpegData(
+            bytes,
+            width: 595,
+            height: 595 * h / w,
+            sourceName: 'img-${_uuid.v4()}',
+          );
         }
         opened.add(doc);
         pages.addAll(doc.pages);
@@ -150,7 +155,9 @@ class FileService {
     final uri = await FilePicker.saveFile(
       fileName: fileName ?? p.basename(path),
       bytes: await File(path).readAsBytes(),
-      mimeType: isPdfPath(path) ? 'application/pdf' : (p.extension(path) == '.zip' ? 'application/zip' : 'application/octet-stream'),
+      mimeType: isPdfPath(path)
+          ? 'application/pdf'
+          : (p.extension(path) == '.zip' ? 'application/zip' : 'application/octet-stream'),
     );
     return uri != null;
   }

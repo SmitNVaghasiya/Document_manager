@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -34,7 +34,13 @@ class MoreScreen extends StatelessWidget {
             children: [
               Avatar(v.me, size: 56),
               const SizedBox(width: 14),
-              Expanded(child: TwoLine(title: v.me.name, subtitle: '${plural(v.docCount(v.me.id), 'document')} · Edit your profile', titleSize: 17)),
+              Expanded(
+                child: TwoLine(
+                  title: v.me.name,
+                  subtitle: '${plural(v.docCount(v.me.id), 'document')} · Edit your profile',
+                  titleSize: 17,
+                ),
+              ),
               chevron,
             ],
           ),
@@ -42,7 +48,12 @@ class MoreScreen extends StatelessWidget {
         const SizedBox(height: 20),
         const SectionTitle('Vault', size: 16),
         const SizedBox(height: 10),
-        _MenuRow(icon: LucideIcons.users, title: 'Family', subtitle: plural(v.profiles.length, 'profile'), onTap: () => go(context, const FamilyScreen())),
+        _MenuRow(
+          icon: LucideIcons.users,
+          title: 'Family',
+          subtitle: plural(v.profiles.length, 'profile'),
+          onTap: () => go(context, const FamilyScreen()),
+        ),
         _MenuRow(
           icon: LucideIcons.hardDrive,
           title: 'Storage & folders',
@@ -75,7 +86,9 @@ class MoreScreen extends StatelessWidget {
           builder: (context, snap) => SwitchRow(
             icon: LucideIcons.fingerprint,
             title: 'App lock',
-            subtitle: snap.data == false ? 'Set up a screen lock on this device first' : 'Fingerprint, face or phone PIN to open',
+            subtitle: snap.data == false
+                ? 'Set up a screen lock on this device first'
+                : 'Fingerprint, face or phone PIN to open',
             value: v.appLock,
             onChanged: snap.data == true
                 ? (b) async {
@@ -88,11 +101,15 @@ class MoreScreen extends StatelessWidget {
         const SizedBox(height: 10),
         const NoteRow(
           icon: LucideIcons.lock,
-          child: Text('Groups are locked for editing by default. Lock a whole profile from Family.',
-              style: TextStyle(fontSize: 14, height: 1.4)),
+          child: Text(
+            'Groups are locked for editing by default. Lock a whole profile from Family.',
+            style: TextStyle(fontSize: 14, height: 1.4),
+          ),
         ),
         const SizedBox(height: 24),
-        const Center(child: Text('${AppConstants.appName} 1.0.0', style: TextStyle(fontSize: 13, color: AppColors.muted))),
+        const Center(
+          child: Text('${AppConstants.appName} 1.0.0', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+        ),
       ],
     );
   }
@@ -116,7 +133,9 @@ class _MenuRow extends StatelessWidget {
           children: [
             IconBadge(icon: icon, bg: AppColors.bg, fg: AppColors.ink),
             const SizedBox(width: 12),
-            Expanded(child: TwoLine(title: title, subtitle: subtitle)),
+            Expanded(
+              child: TwoLine(title: title, subtitle: subtitle),
+            ),
             chevron,
           ],
         ),

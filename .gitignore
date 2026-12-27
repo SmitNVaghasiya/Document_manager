@@ -2,3 +2,6 @@
 .claude/worktrees/
 .claude/skills/
 settings.local.json
+
+# local archive of old project folders (not tracked)
+docs/archive/

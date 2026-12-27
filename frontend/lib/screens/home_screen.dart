@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -66,7 +66,10 @@ class HomeScreen extends StatelessWidget {
               tooltip: 'Profile and settings',
               onPressed: () => shellTab.value = Tabs.more,
               style: IconButton.styleFrom(backgroundColor: AppColors.ink, fixedSize: const Size.square(52)),
-              icon: Text(initials(v.me.name), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+              icon: Text(
+                initials(v.me.name),
+                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),
@@ -99,14 +102,23 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 16),
-        SectionTitle('Recent', trailing: recent.isEmpty ? null : LinkButton('See all', onTap: () => shellTab.value = Tabs.library)),
+        SectionTitle(
+          'Recent',
+          trailing: recent.isEmpty ? null : LinkButton('See all', onTap: () => shellTab.value = Tabs.library),
+        ),
         const SizedBox(height: 16),
         if (recent.isEmpty)
           EmptyState(
             icon: LucideIcons.filePlus,
             title: active == null ? 'Your vault is empty' : 'Nothing here yet',
-            body: 'Take a photo or choose a file. DocVault keeps it sorted, reminds you before it expires and backs it up as a plain folder.',
-            action: PillButton(label: 'Add document', icon: LucideIcons.plus, height: 52, onTap: () => showUploadSheet(context)),
+            body:
+                'Take a photo or choose a file. DocVault keeps it sorted, reminds you before it expires and backs it up as a plain folder.',
+            action: PillButton(
+              label: 'Add document',
+              icon: LucideIcons.plus,
+              height: 52,
+              onTap: () => showUploadSheet(context),
+            ),
           )
         else
           Gapped([for (final d in recent) DocRow(doc: d)]),
@@ -128,8 +140,8 @@ class _ExpiryBanner extends StatelessWidget {
     final title = expired.isEmpty
         ? '${plural(soon.length, 'document')} expiring soon'
         : soon.isEmpty
-            ? '${plural(expired.length, 'document')} expired'
-            : '${v.attentionCount} documents need attention';
+        ? '${plural(expired.length, 'document')} expired'
+        : '${v.attentionCount} documents need attention';
     return Tile(
       color: AppColors.warnBg,
       radius: 22,
@@ -139,7 +151,9 @@ class _ExpiryBanner extends StatelessWidget {
         children: [
           const IconBadge(icon: LucideIcons.clock, bg: AppColors.surface, fg: AppColors.accent, size: 40, radius: 20),
           const SizedBox(width: 12),
-          Expanded(child: TwoLine(title: title, subtitle: '$whose · ${expiryText(first)}', subtitleColor: AppColors.accent)),
+          Expanded(
+            child: TwoLine(title: title, subtitle: '$whose · ${expiryText(first)}', subtitleColor: AppColors.accent),
+          ),
           CircleBtn(
             icon: LucideIcons.x,
             label: 'Dismiss expiry banner',
@@ -172,7 +186,13 @@ Future<void> showProfileSwitcher(BuildContext context) {
             label: 'Everyone',
             selected: v.activeProfileId == null,
             trailingText: '$total',
-            leading: const IconBadge(icon: LucideIcons.users, bg: AppColors.line, fg: AppColors.ink, size: 40, radius: 20),
+            leading: const IconBadge(
+              icon: LucideIcons.users,
+              bg: AppColors.line,
+              fg: AppColors.ink,
+              size: 40,
+              radius: 20,
+            ),
             onTap: () => pick(null),
           ),
           for (final p in v.profiles)

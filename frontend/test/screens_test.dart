@@ -6,7 +6,7 @@ import 'package:document_manager/models/document.dart';
 import 'package:document_manager/providers/document_provider.dart';
 import 'package:document_manager/screens/document_view_screen.dart';
 import 'package:document_manager/screens/shell.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,7 +34,9 @@ void main() {
       await loader.load();
     }
 
-    await font('PlusJakartaSans', [for (final w in [400, 500, 600, 700]) 'assets/fonts/PlusJakartaSans-$w.ttf']);
+    await font('PlusJakartaSans', [
+      for (final w in [400, 500, 600, 700]) 'assets/fonts/PlusJakartaSans-$w.ttf',
+    ]);
     await font('packages/lucide_icons_flutter/Lucide', ['packages/lucide_icons_flutter/assets/lucide.ttf']);
     try {
       await font('MaterialIcons', ['fonts/MaterialIcons-Regular.otf']);
@@ -72,8 +74,7 @@ void main() {
         groupId: group,
         expiry: days == null ? null : DateTime.now().add(Duration(days: days)),
         replacing: replacing,
-      ))
-          .single;
+      )).single;
       return d;
     }
 
@@ -102,10 +103,12 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     shellTab.value = Tabs.home;
-    await tester.pumpWidget(RepaintBoundary(
-      key: boundary,
-      child: ChangeNotifierProvider.value(value: provider ?? vault, child: const DocVaultApp()),
-    ));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: ChangeNotifierProvider.value(value: provider ?? vault, child: const DocVaultApp()),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 300));
   }
 
@@ -163,9 +166,9 @@ void main() {
 
   testWidgets('document view shows expiry and actions', (tester) async {
     await pumpApp(tester);
-    tester.state<NavigatorState>(find.byType(Navigator).first).push(
-      MaterialPageRoute<void>(builder: (_) => DocumentViewScreen(docId: passport.id)),
-    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute<void>(builder: (_) => DocumentViewScreen(docId: passport.id)));
     await settle(tester);
     expect(find.text('Passport'), findsOneWidget);
     expect(find.text('Expires in 18 days'), findsOneWidget);

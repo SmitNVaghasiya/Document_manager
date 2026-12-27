@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -40,8 +40,10 @@ class FamilyScreen extends StatelessWidget {
         for (final p in v.profiles) _ProfileRow(profile: p, onTap: () => edit(p)),
         const NoteRow(
           icon: LucideIcons.folderTree,
-          child: Text('Each profile is its own folder on your phone, so backups stay sorted by person.',
-              style: TextStyle(fontSize: 14, height: 1.4)),
+          child: Text(
+            'Each profile is its own folder on your phone, so backups stay sorted by person.',
+            style: TextStyle(fontSize: 14, height: 1.4),
+          ),
         ),
       ],
     );
@@ -60,7 +62,9 @@ class _ProfileRow extends StatelessWidget {
     final n = v.docCount(profile.id);
     final mine = v.data.docs.where((d) => d.profileId == profile.id && !d.isArchived && d.expiry != null).toList()
       ..sort((a, b) => a.expiry!.compareTo(b.expiry!));
-    final urgent = mine.where((d) => const {ExpiryState.soon, ExpiryState.expired}.contains(v.expiryState(d))).firstOrNull;
+    final urgent = mine
+        .where((d) => const {ExpiryState.soon, ExpiryState.expired}.contains(v.expiryState(d)))
+        .firstOrNull;
     final badge = urgent == null ? null : expiryPill(v, urgent, withName: true, height: 24);
 
     return Tile(
@@ -75,18 +79,32 @@ class _ProfileRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(TextSpan(children: [
-                  TextSpan(text: profile.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                  if (profile.isMe)
-                    const TextSpan(text: ' · You', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.muted)),
-                ])),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: profile.name,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                      ),
+                      if (profile.isMe)
+                        const TextSpan(
+                          text: ' · You',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.muted),
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 3),
                 Text(plural(n, 'document'), style: const TextStyle(fontSize: 14, color: AppColors.muted)),
                 if (badge != null) ...[const SizedBox(height: 3), badge],
               ],
             ),
           ),
-          if (profile.locked) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(LucideIcons.lock, size: 18, color: AppColors.muted)),
+          if (profile.locked)
+            const Padding(
+              padding: EdgeInsets.only(right: 8),
+              child: Icon(LucideIcons.lock, size: 18, color: AppColors.muted),
+            ),
           chevron,
         ],
       ),

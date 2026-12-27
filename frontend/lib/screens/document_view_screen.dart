@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:provider/provider.dart';
@@ -38,14 +38,22 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
     final style = CategoryStyle.of(d.category);
 
     void gated(VoidCallback action) {
-      if (guarded) return toast(context, group != null ? 'Unlock to edit files in ${group.name}' : 'Unlock to edit this document');
+      if (guarded) {
+        return toast(context, group != null ? 'Unlock to edit files in ${group.name}' : 'Unlock to edit this document');
+      }
       action();
     }
 
     return Scaffold(
       body: Stack(
         children: [
-          Positioned(top: 0, left: 0, right: 0, height: 360, child: _Preview(doc: d, path: path)),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 360,
+            child: _Preview(doc: d, path: path),
+          ),
           Positioned(
             left: 0,
             right: 0,
@@ -95,13 +103,20 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(d.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                            Text(
+                              d.name,
+                              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.4),
+                            ),
                             const SizedBox(height: 6),
-                            Wrap(spacing: 6, runSpacing: 6, children: [
-                              StatusPill(d.category, bg: style.bg, fg: style.fg),
-                              StatusPill(v.ownerLabel(d), bg: AppColors.surface, fg: AppColors.ink),
-                              if (group != null) StatusPill(group.name, bg: AppColors.surface, fg: AppColors.muted2),
-                            ]),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                StatusPill(d.category, bg: style.bg, fg: style.fg),
+                                StatusPill(v.ownerLabel(d), bg: AppColors.surface, fg: AppColors.ink),
+                                if (group != null) StatusPill(group.name, bg: AppColors.surface, fg: AppColors.muted2),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -121,21 +136,39 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                     ),
                     const SizedBox(height: 18),
                   ],
-                  Row(children: [
-                    Expanded(child: _Info('Added', fmtDate(d.addedAt))),
-                    const SizedBox(width: 10),
-                    Expanded(child: _Info('Expiry date', d.expiry == null ? 'None' : fmtDate(d.expiry!))),
-                  ]),
+                  Row(
+                    children: [
+                      Expanded(child: _Info('Added', fmtDate(d.addedAt))),
+                      const SizedBox(width: 10),
+                      Expanded(child: _Info('Expiry date', d.expiry == null ? 'None' : fmtDate(d.expiry!))),
+                    ],
+                  ),
                   const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(child: _Info('Format', d.isPdf ? 'PDF · ${plural(d.pages, 'page')}' : d.ext.toUpperCase())),
-                    const SizedBox(width: 10),
-                    Expanded(child: _Info('Size', fmtSize(d.sizeBytes))),
-                  ]),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Info('Format', d.isPdf ? 'PDF · ${plural(d.pages, 'page')}' : d.ext.toUpperCase()),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: _Info('Size', fmtSize(d.sizeBytes))),
+                    ],
+                  ),
                   const SizedBox(height: 18),
                   ActionRow(gap: 8, [
-                    ActionTile(icon: LucideIcons.download, label: 'Download', height: 72, radius: 18, onTap: () => _download(v, d)),
-                    ActionTile(icon: LucideIcons.share2, label: 'Share', height: 72, radius: 18, onTap: () => _share(v, d)),
+                    ActionTile(
+                      icon: LucideIcons.download,
+                      label: 'Download',
+                      height: 72,
+                      radius: 18,
+                      onTap: () => _download(v, d),
+                    ),
+                    ActionTile(
+                      icon: LucideIcons.share2,
+                      label: 'Share',
+                      height: 72,
+                      radius: 18,
+                      onTap: () => _share(v, d),
+                    ),
                     if (d.isArchived) ...[
                       ActionTile(
                         icon: LucideIcons.undo2,
@@ -147,9 +180,21 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                           if (context.mounted) toast(context, 'Moved back to active documents');
                         },
                       ),
-                      ActionTile(icon: LucideIcons.trash2, label: 'Delete', height: 72, radius: 18, onTap: () => _delete(v, d)),
+                      ActionTile(
+                        icon: LucideIcons.trash2,
+                        label: 'Delete',
+                        height: 72,
+                        radius: 18,
+                        onTap: () => _delete(v, d),
+                      ),
                     ] else ...[
-                      ActionTile(icon: LucideIcons.pencil, label: 'Rename', height: 72, radius: 18, onTap: () => gated(() => _rename(v, d))),
+                      ActionTile(
+                        icon: LucideIcons.pencil,
+                        label: 'Rename',
+                        height: 72,
+                        radius: 18,
+                        onTap: () => gated(() => _rename(v, d)),
+                      ),
                       ActionTile(
                         icon: LucideIcons.refreshCw,
                         label: 'Replace',
@@ -193,27 +238,29 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                       ),
                     ],
                     const SizedBox(height: 10),
-                    Row(children: [
-                      Expanded(
-                        child: PillButton(
-                          label: 'Edit details',
-                          icon: LucideIcons.slidersHorizontal,
-                          dark: false,
-                          height: 48,
-                          onTap: () => gated(() => showUploadSheet(context, editing: d)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: PillButton(
+                            label: 'Edit details',
+                            icon: LucideIcons.slidersHorizontal,
+                            dark: false,
+                            height: 48,
+                            onTap: () => gated(() => showUploadSheet(context, editing: d)),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: PillButton(
-                          label: 'Delete',
-                          icon: LucideIcons.trash2,
-                          dark: false,
-                          height: 48,
-                          onTap: () => gated(() => _delete(v, d)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: PillButton(
+                            label: 'Delete',
+                            icon: LucideIcons.trash2,
+                            dark: false,
+                            height: 48,
+                            onTap: () => gated(() => _delete(v, d)),
+                          ),
                         ),
-                      ),
-                    ]),
+                      ],
+                    ),
                   ],
                 ],
               ),
@@ -258,7 +305,10 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
     final small = await pickFromSheet<bool>(
       context,
       title: 'Share ${d.name}',
-      options: {false: ('Original · ${fmtSize(d.sizeBytes)}', LucideIcons.image), true: ('Smaller copy for chats & email', LucideIcons.minimize2)},
+      options: {
+        false: ('Original · ${fmtSize(d.sizeBytes)}', LucideIcons.image),
+        true: ('Smaller copy for chats & email', LucideIcons.minimize2),
+      },
     );
     if (small == false) await v.files.share([path], text: d.name);
     if (small == true && mounted) {
@@ -275,7 +325,13 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
   }
 
   Future<void> _delete(DocumentProvider v, Doc d) async {
-    if (!await confirm(context, title: 'Delete ${d.name}?', body: 'The file is removed from your vault folder. This cannot be undone.')) return;
+    if (!await confirm(
+      context,
+      title: 'Delete ${d.name}?',
+      body: 'The file is removed from your vault folder. This cannot be undone.',
+    )) {
+      return;
+    }
     await v.deleteDoc(d);
     if (mounted) Navigator.pop(context);
   }
@@ -297,7 +353,12 @@ class _Info extends StatelessWidget {
         children: [
           Text(label, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
           const SizedBox(height: 2),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -355,7 +416,11 @@ class _Missing extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.all(16),
       child: Center(
-        child: Text('File missing from the vault folder', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+        child: Text(
+          'File missing from the vault folder',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted),
+        ),
       ),
     );
   }

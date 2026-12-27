@@ -12,18 +12,18 @@ Legend: ✅ done · 🟡 built, rough edges · 🔧 partly built · ⬜ not star
 | 3 | Lock fallback | App PIN (hashed + salted, attempt limit) · just warn when device lock is missing | Needed to fix the lockout risk (§2 #1). |
 | 4 | Google Drive backup | Build (plan v3) · keep "zip + share" only | Drive needs INTERNET + sign-in; breaks "no account" feel. |
 | 5 | Android `namespace` still `com.example.frontend` | Rename to `com.smitv.docvault` | Cosmetic but needed before release. |
-| 6 | Flutter 3.50 deprecates `package:flutter/material.dart` (23 analyze infos) | Migrate imports to `material_ui` · ignore until it becomes a warning | Infos only; app builds and tests pass. |
+| 6 | ~~`material.dart` deprecation~~ | Done 2026-12-06: migrated to `material_ui` | |
 
 ## 2. Known risks (2026-11-19)
 | # | Risk | Where | Do when |
 |---|---|---|---|
 | 1 | Lockout: app lock on + device screen lock removed → can't open the app | `services/auth_service.dart`, `main.dart` lock gate | Next |
-| 2 | Camera / file picker errors not caught → silent failure | `screens/upload_screen.dart` `_takePhoto`, `_chooseFiles` | Next |
+| 2 | ~~Picker errors silent~~ — fixed 2026-12-06 (snackbar) | `upload_screen.dart` | Done |
 | 3 | `saveCopy` loads the whole file into memory (big backup zip → OOM) | `services/file_service.dart` | Before Play |
-| 4 | Delete removes the file before the manifest is saved | `DocumentProvider.deleteDoc` / `deleteGroup` | With recycle bin |
+| 4 | ~~Delete removed the file before saving the manifest~~ — fixed 2026-12-06 (manifest first) | `deleteDoc` / `deleteGroup` | Done |
 | 5 | Import copies files before `save()`; a mid-loop error leaves orphan files | `DocumentProvider.addDocuments` | With recycle bin |
 | 6 | Corrupt `docvault.json` has no recovery path | `StorageService` | Before Play |
-| 7 | Restoring a backup zip: path-traversal guard not verified | `DocumentProvider.unpackBackup` | Before Play |
+| 7 | ~~Zip path traversal~~ — verified 2026-12-06: `archive` 4.5 `extractFileToDisk` keeps entries inside the output dir | `unpackBackup` | Done |
 | 8 | Manifest read only at startup — outside edits to the folder not seen | `DocumentProvider.init` | With "reload" (§3) |
 
 ## 3. Remaining features (from `docs/planning/docvault_dev_plan.md`, 2026-11-19)

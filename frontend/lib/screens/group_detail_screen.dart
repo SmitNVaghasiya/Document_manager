@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -66,13 +66,26 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              SoftPill(label: _unlocked ? 'Lock' : 'Unlock', dark: true, height: 48, onTap: () => setState(() => _unlocked = !_unlocked)),
+              SoftPill(
+                label: _unlocked ? 'Lock' : 'Unlock',
+                dark: true,
+                height: 48,
+                onTap: () => setState(() => _unlocked = !_unlocked),
+              ),
             ],
           ),
         ),
         ActionRow([
-          ActionTile(icon: LucideIcons.fileText, label: 'Export PDF', onTap: docs.isEmpty ? null : () => _exportPdf(v, g)),
-          ActionTile(icon: LucideIcons.download, label: 'Download all', onTap: docs.isEmpty ? null : () => _downloadAll(v, g)),
+          ActionTile(
+            icon: LucideIcons.fileText,
+            label: 'Export PDF',
+            onTap: docs.isEmpty ? null : () => _exportPdf(v, g),
+          ),
+          ActionTile(
+            icon: LucideIcons.download,
+            label: 'Download all',
+            onTap: docs.isEmpty ? null : () => _downloadAll(v, g),
+          ),
           ActionTile(
             icon: LucideIcons.share2,
             label: 'Share',
@@ -83,8 +96,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            const Expanded(child: Text('Files in order', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-            Text(_unlocked ? 'Drag to renumber' : 'Your numbering', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            const Expanded(
+              child: Text('Files in order', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            Text(
+              _unlocked ? 'Drag to renumber' : 'Your numbering',
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            ),
           ],
         ),
         if (docs.isEmpty)
@@ -110,14 +128,18 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                 category: g.category,
                 trailing: ReorderableDragStartListener(
                   index: i,
-                  child: const Padding(padding: EdgeInsets.all(8), child: Icon(LucideIcons.gripVertical, color: AppColors.muted)),
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(LucideIcons.gripVertical, color: AppColors.muted),
+                  ),
                 ),
               ),
             ),
           )
         else
           Gapped([
-            for (var i = 0; i < docs.length; i++) _NumberedRow(index: i, doc: docs[i], category: g.category, trailing: chevron),
+            for (var i = 0; i < docs.length; i++)
+              _NumberedRow(index: i, doc: docs[i], category: g.category, trailing: chevron),
           ]),
         if (_unlocked)
           Row(
@@ -138,7 +160,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: PillButton(label: 'Delete group', icon: LucideIcons.trash2, dark: false, height: 48, onTap: () => _delete(v, g, docs)),
+                child: PillButton(
+                  label: 'Delete group',
+                  icon: LucideIcons.trash2,
+                  dark: false,
+                  height: 48,
+                  onTap: () => _delete(v, g, docs),
+                ),
               ),
             ],
           ),
@@ -202,10 +230,15 @@ class _NumberedRow extends StatelessWidget {
             height: 40,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: style.bg, borderRadius: BorderRadius.circular(14)),
-            child: Text('${index + 1}', style: TextStyle(color: style.fg, fontSize: 15, fontWeight: FontWeight.w700)),
+            child: Text(
+              '${index + 1}',
+              style: TextStyle(color: style.fg, fontSize: 15, fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(width: 12),
-          Expanded(child: TwoLine(title: doc.name, subtitle: '${doc.ext.toUpperCase()} · ${fmtSize(doc.sizeBytes)}')),
+          Expanded(
+            child: TwoLine(title: doc.name, subtitle: '${doc.ext.toUpperCase()} · ${fmtSize(doc.sizeBytes)}'),
+          ),
           trailing,
         ],
       ),

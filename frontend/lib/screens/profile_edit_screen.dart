@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -77,7 +77,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     final ok = await confirm(
       context,
       title: 'Remove ${widget.profile.name}?',
-      body: n == 0 ? 'This profile has no documents.' : 'Their ${plural(n, 'document')} will be deleted from your vault folder. This cannot be undone.',
+      body: n == 0
+          ? 'This profile has no documents.'
+          : 'Their ${plural(n, 'document')} will be deleted from your vault folder. This cannot be undone.',
       action: 'Remove',
     );
     if (!ok) return;
@@ -96,10 +98,18 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       bottom: Row(
         children: [
           if (!_isNew && !p.isMe) ...[
-            CircleBtn(icon: LucideIcons.trash2, label: 'Remove profile', fg: AppColors.danger, size: 60, onTap: _delete),
+            CircleBtn(
+              icon: LucideIcons.trash2,
+              label: 'Remove profile',
+              fg: AppColors.danger,
+              size: 60,
+              onTap: _delete,
+            ),
             const SizedBox(width: 10),
           ],
-          Expanded(child: PillButton(label: 'Save profile', busy: _saving, onTap: _save)),
+          Expanded(
+            child: PillButton(label: 'Save profile', busy: _saving, onTap: _save),
+          ),
         ],
       ),
       children: [
@@ -150,7 +160,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               textCapitalization: TextCapitalization.words,
               onChanged: (_) => setState(() {}),
               style: const TextStyle(fontSize: 16),
-              decoration: const InputDecoration(hintText: 'e.g. Mom', contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 18)),
+              decoration: const InputDecoration(
+                hintText: 'e.g. Mom',
+                contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+              ),
             ),
           ],
         ),
@@ -159,16 +172,25 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const FieldLabel('Relation'),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final r in AppConstants.relations) ChoicePill(label: r, selected: r == _relation, onTap: () => setState(() => _relation = r)),
-              ]),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final r in AppConstants.relations)
+                    ChoicePill(label: r, selected: r == _relation, onTap: () => setState(() => _relation = r)),
+                ],
+              ),
             ],
           ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const FieldLabel('Remind before expiry'),
-            Segmented<int>(options: AppConstants.remindOptions, value: _remind, onChanged: (d) => setState(() => _remind = d)),
+            Segmented<int>(
+              options: AppConstants.remindOptions,
+              value: _remind,
+              onChanged: (d) => setState(() => _remind = d),
+            ),
           ],
         ),
         SwitchRow(
@@ -180,7 +202,11 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         ),
         NoteRow(
           icon: LucideIcons.folder,
-          child: TwoLine(title: '${AppConstants.vaultFolderName} / $folder /', subtitle: 'Saved in folder', subtitleColor: AppColors.muted2),
+          child: TwoLine(
+            title: '${AppConstants.vaultFolderName} / $folder /',
+            subtitle: 'Saved in folder',
+            subtitleColor: AppColors.muted2,
+          ),
         ),
       ],
     );

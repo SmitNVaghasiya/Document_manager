@@ -21,10 +21,10 @@ import '../utils/constants.dart';
 /// call [save]; everything else (folder layout, manifest, reminders) follows.
 class DocumentProvider extends ChangeNotifier {
   DocumentProvider({StorageService? storage, FileService? files, NotificationService? notifications, AuthService? auth})
-      : storage = storage ?? StorageService(),
-        files = files ?? FileService(),
-        notifications = notifications ?? NotificationService(),
-        auth = auth ?? AuthService();
+    : storage = storage ?? StorageService(),
+      files = files ?? FileService(),
+      notifications = notifications ?? NotificationService(),
+      auth = auth ?? AuthService();
 
   final StorageService storage;
   final FileService files;
@@ -86,8 +86,11 @@ class DocumentProvider extends ChangeNotifier {
   /// Creates a vault (or opens one already at [path]).
   Future<void> createVault(String path, String myName) async {
     await Directory(path).create(recursive: true);
-    data = await storage.read(path) ??
-        VaultData(profiles: [Profile(id: _uuid.v4(), name: myName.trim(), relation: 'Me', isMe: true)]);
+    data =
+        await storage.read(path) ??
+        VaultData(
+          profiles: [Profile(id: _uuid.v4(), name: myName.trim(), relation: 'Me', isMe: true)],
+        );
     await storage.write(path, data);
     await _setRoot(path);
     notifyListeners();
@@ -193,7 +196,8 @@ class DocumentProvider extends ChangeNotifier {
   }
 
   List<Doc> docsInGroup(String groupId) =>
-      data.docs.where((d) => d.groupId == groupId && !d.isArchived).toList()..sort((a, b) => a.order.compareTo(b.order));
+      data.docs.where((d) => d.groupId == groupId && !d.isArchived).toList()
+        ..sort((a, b) => a.order.compareTo(b.order));
 
   /// Pinned groups and documents, oldest pin first (pin order = priority).
   List<Object> get pinnedItems {
@@ -235,21 +239,20 @@ class DocumentProvider extends ChangeNotifier {
 
   int get attentionCount => expired.length + expiringSoon.length;
 
-  List<String> get categories => {
-        ...CategoryStyle.defaults,
-        ...data.categories,
-        ...data.docs.map((d) => d.category),
-      }.toList();
+  List<String> get categories =>
+      {...CategoryStyle.defaults, ...data.categories, ...data.docs.map((d) => d.category)}.toList();
 
   int docCount(String profileId) => data.docs.where((d) => d.profileId == profileId && !d.isArchived).length;
 
   List<Doc> search(String q) {
     final s = q.trim().toLowerCase();
     if (s.isEmpty) return const [];
-    return sorted(_active.followedBy(history).where((d) {
-      final hay = [d.name, d.category, profileById(d.profileId)?.name ?? '', groupById(d.groupId)?.name ?? ''];
-      return hay.any((h) => h.toLowerCase().contains(s));
-    }));
+    return sorted(
+      _active.followedBy(history).where((d) {
+        final hay = [d.name, d.category, profileById(d.profileId)?.name ?? '', groupById(d.groupId)?.name ?? ''];
+        return hay.any((h) => h.toLowerCase().contains(s));
+      }),
+    );
   }
 
   String absPath(Doc d) => storage.abs(root!, d.path);
@@ -413,11 +416,12 @@ class DocumentProvider extends ChangeNotifier {
     await save();
   }
 
+  // Manifest first, then the file: a crash in between leaves a stray file, never a broken entry.
   Future<void> deleteDoc(Doc d) async {
-    await storage.deleteFile(root!, d.path);
     data.docs.remove(d);
     if (d.groupId != null) _renumber(d.groupId!);
     await save();
+    await storage.deleteFile(root!, d.path);
   }
 
   void _renumber(String groupId) {
@@ -460,7 +464,13 @@ class DocumentProvider extends ChangeNotifier {
   // ---------------------------------------------------------------- groups
 
   Future<Group> createGroup(String name, String category, String profileId) async {
-    final g = Group(id: _uuid.v4(), name: name.trim(), category: category, profileId: profileId, createdAt: DateTime.now());
+    final g = Group(
+      id: _uuid.v4(),
+      name: name.trim(),
+      category: category,
+      profileId: profileId,
+      createdAt: DateTime.now(),
+    );
     data.groups.add(g);
     _registerCategory(category);
     await save();
@@ -468,9 +478,10 @@ class DocumentProvider extends ChangeNotifier {
   }
 
   Future<void> deleteGroup(Group g, {required bool deleteFiles}) async {
+    final gone = <String>[];
     for (final d in data.docs.where((d) => d.groupId == g.id).toList()) {
       if (deleteFiles) {
-        await storage.deleteFile(root!, d.path);
+        gone.add(d.path);
         data.docs.remove(d);
       } else {
         d.groupId = null;
@@ -478,6 +489,9 @@ class DocumentProvider extends ChangeNotifier {
     }
     data.groups.remove(g);
     await save();
+    for (final path in gone) {
+      await storage.deleteFile(root!, path);
+    }
   }
 
   // ---------------------------------------------------------------- profiles
@@ -567,7 +581,9 @@ class DocumentProvider extends ChangeNotifier {
   /// Copies the vault into [picked] (or picked/DocVault) and switches to it.
   /// The old folder is left untouched. Returns an error message or null.
   Future<String?> moveVaultTo(String picked) async {
-    final target = p.basename(picked) == AppConstants.vaultFolderName ? picked : p.join(picked, AppConstants.vaultFolderName);
+    final target = p.basename(picked) == AppConstants.vaultFolderName
+        ? picked
+        : p.join(picked, AppConstants.vaultFolderName);
     if (p.equals(target, root!) || p.equals(picked, root!)) return null;
     if (p.isWithin(root!, target)) return 'Pick a folder outside the current vault.';
     if (await storage.read(picked) != null || await storage.read(target) != null) {
@@ -590,14 +606,15 @@ class DocumentProvider extends ChangeNotifier {
   Future<String> exportGroupPdf(Group g) async {
     final docs = docsInGroup(g.id).where((d) => d.isPdf || d.isImage).toList();
     if (docs.isEmpty) throw const FormatException('No PDFs or images in this group');
-    return files.combineToPdf([for (final d in docs) absPath(d)], await files.tempPath('${StorageService.sanitize(g.name)}.pdf'));
+    return files.combineToPdf([
+      for (final d in docs) absPath(d),
+    ], await files.tempPath('${StorageService.sanitize(g.name)}.pdf'));
   }
 
   Future<String> exportGroupZip(Group g) async {
     final docs = docsInGroup(g.id);
-    return files.zipFiles(
-      {for (final d in docs) absPath(d): p.basename(d.path)},
-      await files.tempPath('${StorageService.sanitize(g.name)}.zip'),
-    );
+    return files.zipFiles({
+      for (final d in docs) absPath(d): p.basename(d.path),
+    }, await files.tempPath('${StorageService.sanitize(g.name)}.zip'));
   }
 }

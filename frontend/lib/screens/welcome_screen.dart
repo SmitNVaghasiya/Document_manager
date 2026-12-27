@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -37,7 +37,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     var path = await v.storage.defaultVaultPath(shared: _shared);
     if (_shared && !await v.storage.ensureStorageAccess(path)) {
       path = await v.storage.defaultVaultPath(shared: false);
-      if (mounted) toast(context, 'No storage permission, so the vault is in the private app folder. You can move it later.');
+      if (mounted) {
+        toast(context, 'No storage permission, so the vault is in the private app folder. You can move it later.');
+      }
     }
     try {
       await v.createVault(path, name);
@@ -62,7 +64,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 for (final c in const ['ID', 'Education', 'Medical', 'Property'])
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: IconBadge(icon: CategoryStyle.of(c).icon, bg: CategoryStyle.of(c).bg, fg: CategoryStyle.of(c).fg, size: 52, radius: 18),
+                    child: IconBadge(
+                      icon: CategoryStyle.of(c).icon,
+                      bg: CategoryStyle.of(c).bg,
+                      fg: CategoryStyle.of(c).fg,
+                      size: 52,
+                      radius: 18,
+                    ),
                   ),
               ],
             ),
@@ -75,7 +83,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             ),
             if (error != null) ...[
               const SizedBox(height: 16),
-              NoteRow(icon: LucideIcons.circleAlert, color: AppColors.warnBg, child: Text(error, style: const TextStyle(fontSize: 14, height: 1.4))),
+              NoteRow(
+                icon: LucideIcons.circleAlert,
+                color: AppColors.warnBg,
+                child: Text(error, style: const TextStyle(fontSize: 14, height: 1.4)),
+              ),
             ],
             const SizedBox(height: 24),
             const FieldLabel('Your name'),
@@ -136,9 +148,14 @@ class _Choice extends StatelessWidget {
         border: BorderSide(color: selected ? AppColors.ink : Colors.transparent, width: 2),
         child: Row(
           children: [
-            Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle, color: selected ? AppColors.ink : AppColors.dashed),
+            Icon(
+              selected ? LucideIcons.circleCheck : LucideIcons.circle,
+              color: selected ? AppColors.ink : AppColors.dashed,
+            ),
             const SizedBox(width: 12),
-            Expanded(child: TwoLine(title: title, subtitle: body, maxLines: 2)),
+            Expanded(
+              child: TwoLine(title: title, subtitle: body, maxLines: 2),
+            ),
           ],
         ),
       ),

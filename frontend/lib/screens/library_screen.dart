@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -78,7 +78,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             EmptyState(
               icon: LucideIcons.folderPlus,
               title: 'No groups yet',
-              body: 'Groups keep related files together in your own order, like semester results or house tax receipts.',
+              body:
+                  'Groups keep related files together in your own order, like semester results or house tax receipts.',
               action: PillButton(
                 label: 'New group',
                 height: 52,
