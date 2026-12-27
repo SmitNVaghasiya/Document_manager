@@ -1,0 +1,111 @@
+# Checks + signed phone APK, so the app can be built without the laptop.
+# Secrets (repo Settings -> Secrets and variables -> Actions): KEYSTORE_BASE64, KEY_PROPERTIES.
+# This repo is public: keep the triggers to push and manual runs. Never add pull_request or pull_request_target,
+# and never print key.properties or anything from the keystore.
+name: Android
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Flutter and the packages from the last run. A new Flutter version or lockfile downloads them again.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+          key: flutter-${{ github.job }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('frontend/pubspec.lock') }}
+      - name: Install Flutter
+        run: |
+          [ -d "$RUNNER_TEMP/flutter/bin" ] || git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+        working-directory: frontend
+      - run: flutter analyze
+        working-directory: frontend
+      - run: flutter test
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # build number = commit count, so merge with a merge commit, not squash
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
+        run: |
+          # Never fall back to a debug key: the phone would refuse the update.
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_PROPERTIES" ]; then
+            echo "::error::Add the KEYSTORE_BASE64 and KEY_PROPERTIES secrets first"; exit 1
+          fi
+          # GitHub hides the secret's whole lines only; hide the values on their own too.
+          printf '%s\n' "$KEY_PROPERTIES" | tr -d '\r' | sed -nE 's/^(storePassword|keyPassword|keyAlias) *= *(.+)$/::add-mask::\2/p'
+          printf '%s' "$KEYSTORE_BASE64" | base64 -di > "$RUNNER_TEMP/release.jks"
+          # The last storeFile line wins, so the laptop path in the secret is ignored.
+          printf '%s\nstoreFile=%s\n' "$KEY_PROPERTIES" "$RUNNER_TEMP/release.jks" > frontend/android/key.properties
+      # Release lint needs a newer Java than the default 17.
+      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      # Gradle, its libraries and build outputs from earlier runs. Signing files live elsewhere, never in here.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('frontend/android/**/*.gradle.kts', 'frontend/android/gradle/wrapper/*.properties', 'frontend/pubspec.lock') }}
+          restore-keys: gradle-
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+          key: flutter-${{ github.job }}-${{ env.FLUTTER_VERSION }}-${{ hashFiles('frontend/pubspec.lock') }}
+      - name: Install Flutter
+        run: |
+          [ -d "$RUNNER_TEMP/flutter/bin" ] || git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          mkdir -p ~/.gradle
+          # The project asks for 8 GB, more than this machine can spare.
+          echo 'org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G' >> ~/.gradle/gradle.properties
+          echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
+      # Same build number and per-ABI version code as scripts/build.ps1; only the phone's arm64 APK.
+      - name: Build
+        working-directory: frontend
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number="$(git rev-list --count HEAD)"
+      - name: Check signature
+        run: |
+          apk=frontend/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          certs=$("$tools/apksigner" verify --print-certs "$apk")
+          if grep -q 'CN=Android Debug' <<< "$certs"; then echo "::error::Signed with a debug key"; exit 1; fi
+          # Public log: the signer's name and the certificate's SHA-256, nothing else.
+          sed -nE 's/.*certificate DN:.*CN=([^,]*).*/Signer: \1/p; s/.*certificate SHA-256 digest: */Certificate SHA-256: /p' <<< "$certs"
+          "$tools/aapt2" dump badging "$apk" | grep -E "^package:|^native-code:"
+          version=$(sed -nE 's/^version: *([0-9.]+).*/\1/p' frontend/pubspec.yaml)
+          mv "$apk" "DocVault-$version-$(git rev-list --count HEAD)-$(git rev-parse --short HEAD).apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: DocVault-*.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
