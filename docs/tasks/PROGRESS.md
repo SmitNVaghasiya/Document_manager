@@ -2,6 +2,17 @@
 
 Session log: what was done, decisions, what's next. Newest first. Open items live in [`REMINDERS.md`](REMINDERS.md).
 
+## Session 2026-12-28 — GitHub workflow for the signed APK (DM-29)
+- `.github/workflows/android.yml`: analyze + tests, and a signed arm64 APK on every push that touches more than docs.
+  Public repo: push and manual triggers only, never pull requests.
+- `android/app/build.gradle.kts` signs release builds with `android/key.properties`; without it, the debug key as before.
+- Build number = commit count, as in `scripts/build.ps1`, so merge with a merge commit, not squash.
+- The PDF test needs `libpdfium.so` on Linux; the workflow copies the one the package downloads.
+- GitHub run: analyze 0 issues, 23/23 tests, APK signed `DocVault`. Not installed on a phone.
+
+**Before the first install on the phone:** an app signed with the debug key will not update to this one. Check where the
+vault is (in the app's own folder it is deleted on uninstall), and save a backup zip outside the app first.
+
 ## Session 2026-12-06 — Photos_Cleaner standards, emulator QA, fixes
 - Copied Photos_Cleaner setup: `.claude/settings.json` (permissions), `.claude/skills/` (apple-design, apple-motion; local),
   `scripts/build.ps1`, formatter page width 120, `dart format` in the commands, emulator QA rule in `CLAUDE.md`.
