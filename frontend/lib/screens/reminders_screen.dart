@@ -162,7 +162,8 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 dark: false,
                 height: 52,
                 onTap: () async {
-                  await v.notifications.requestPermission();
+                  final allowed = await v.notifications.requestPermission();
+                  if (!allowed) return v.notifications.openSettings();
                   await v.save();
                   if (ctx.mounted) Navigator.pop(ctx);
                 },
