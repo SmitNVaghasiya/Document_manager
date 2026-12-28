@@ -50,10 +50,21 @@ class FileService {
 
   Future<XFile?> takePhoto() => _picker.pickImage(source: ImageSource.camera, imageQuality: 90, maxWidth: 2400);
 
-  Future<String?> pickFolder(String title) => FilePicker.getDirectoryPath(dialogTitle: title);
+  // The replacement returns a content:// address on Android; the vault is a real folder path.
+  Future<String?> pickFolder(String title) =>
+      FilePicker.getDirectoryPath(dialogTitle: title); // ignore: deprecated_member_use
+
+  Future<Directory> _tempRoot() async => Directory(p.join((await getTemporaryDirectory()).path, 'docvault'));
+
+  /// Copies made for sharing, zipping and PDF work hold real documents, so none should outlive a session.
+  Future<void> clearTemp() async {
+    final dir = await _tempRoot();
+    if (await dir.exists()) await dir.delete(recursive: true);
+    if (Platform.isAndroid || Platform.isIOS) await FilePicker.clearTemporaryFiles();
+  }
 
   Future<String> tempPath(String fileName) async {
-    final dir = Directory(p.join((await getTemporaryDirectory()).path, 'docvault', _uuid.v4()));
+    final dir = Directory(p.join((await _tempRoot()).path, _uuid.v4()));
     await dir.create(recursive: true);
     return p.join(dir.path, fileName);
   }
@@ -152,33 +163,47 @@ class FileService {
   /// Lets the person choose where to save a copy (Downloads, Drive, ...).
   /// Returns false when they cancel.
   Future<bool> saveCopy(String path, {String? fileName}) async {
-    final uri = await FilePicker.saveFile(
-      fileName: fileName ?? p.basename(path),
-      bytes: await File(path).readAsBytes(),
-      mimeType: isPdfPath(path)
-          ? 'application/pdf'
-          : (p.extension(path) == '.zip' ? 'application/zip' : 'application/octet-stream'),
-    );
+    final name = fileName ?? p.basename(path);
+    final mimeType = isPdfPath(path)
+        ? 'application/pdf'
+        : (p.extension(path) == '.zip' ? 'application/zip' : 'application/octet-stream');
+    // Streamed where possible: a backup zip can be bigger than the memory the app is allowed.
+    final uri = FilePicker.supportsSaveFileFromStream
+        ? await FilePicker.saveFileFromStream(
+            fileName: name,
+            data: File(path).openRead().cast<Uint8List>(),
+            mimeType: mimeType,
+          )
+        : await FilePicker.saveFile(fileName: name, bytes: await File(path).readAsBytes(), mimeType: mimeType);
     return uri != null;
   }
 
-  Future<String> zipFiles(Map<String, String> pathToName, String outPath) async {
+  // Zipping a whole vault takes seconds: off the UI thread, so the spinner keeps turning.
+  Future<String> zipFiles(Map<String, String> pathToName, String outPath) => Isolate.run(() async {
     final enc = ZipFileEncoder()..create(outPath);
     for (final e in pathToName.entries) {
       await enc.addFile(File(e.key), e.value);
     }
     await enc.close();
     return outPath;
-  }
+  });
 
-  Future<String> zipFolder(String dir, String outPath) async {
+  Future<String> zipFolder(String dir, String outPath) => Isolate.run(() async {
     final enc = ZipFileEncoder()..create(outPath);
     await enc.addDirectory(Directory(dir), includeDirName: true);
     await enc.close();
     return outPath;
-  }
+  });
 
-  Future<void> unzip(String zipPath, String outDir) => extractFileToDisk(zipPath, outDir);
+  Future<void> unzip(String zipPath, String outDir) => Isolate.run(() async {
+    await extractFileToDisk(zipPath, outDir);
+    final out = Directory(outDir);
+    if (!await out.exists()) return;
+    // DocVault never makes links, and one from a backup could lead a later delete anywhere on the phone.
+    for (final link in out.listSync(recursive: true, followLinks: false).whereType<Link>()) {
+      link.deleteSync();
+    }
+  });
 
   /// Opens with the system's default app. Returns an error message or null.
   Future<String?> openExternal(String path) async {

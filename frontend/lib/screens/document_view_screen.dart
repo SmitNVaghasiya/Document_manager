@@ -36,6 +36,8 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
     final guarded = (group != null || d.locked) && !_unlocked && !d.isArchived;
     final path = v.absPath(d);
     final style = CategoryStyle.of(d.category);
+    // At large text sizes the expiry pill would squeeze the name into a column of letters.
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
     void gated(VoidCallback action) {
       if (guarded) {
@@ -44,7 +46,9 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
       action();
     }
 
-    return Scaffold(
+    return ProfileGuard(
+      profileId: d.profileId,
+      child: Scaffold(
       body: Stack(
         children: [
           Positioned(
@@ -115,13 +119,13 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                                 StatusPill(d.category, bg: style.bg, fg: style.fg),
                                 StatusPill(v.ownerLabel(d), bg: AppColors.surface, fg: AppColors.ink),
                                 if (group != null) StatusPill(group.name, bg: AppColors.surface, fg: AppColors.muted2),
+                                if (largeText) ?expiryPill(v, d),
                               ],
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      ?expiryPill(v, d),
+                      if (!largeText) ...[const SizedBox(width: 8), ?expiryPill(v, d)],
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -183,6 +187,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                       ActionTile(
                         icon: LucideIcons.trash2,
                         label: 'Delete',
+                        danger: true,
                         height: 72,
                         radius: 18,
                         onTap: () => _delete(v, d),
@@ -255,6 +260,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                             label: 'Delete',
                             icon: LucideIcons.trash2,
                             dark: false,
+                            danger: true,
                             height: 48,
                             onTap: () => gated(() => _delete(v, d)),
                           ),
@@ -275,7 +281,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
             Expanded(
               child: PillButton(
                 label: 'Open document',
-                onTap: () => go(context, ViewerScreen(path: path, title: d.name)),
+                onTap: () => go(context, ViewerScreen(path: path, title: d.name, profileId: d.profileId)),
               ),
             ),
             const SizedBox(width: 10),
@@ -291,6 +297,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -328,12 +335,15 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
     if (!await confirm(
       context,
       title: 'Delete ${d.name}?',
-      body: 'The file is removed from your vault folder. This cannot be undone.',
+      body: 'The file is removed from your vault folder. You can undo for a few seconds.',
     )) {
       return;
     }
-    await v.deleteDoc(d);
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    v.deleteDocLater(d);
+    offerUndo(messenger, '${d.name} deleted', v.undoDelete);
   }
 }
 

@@ -118,6 +118,7 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.ink,
         contentTextStyle: TextStyle(fontFamily: font, color: Colors.white, fontSize: 14),
+        actionTextColor: AppColors.warnBg,
         shape: RoundedRectangleBorder(borderRadius: radius20),
       ),
       textButtonTheme: TextButtonThemeData(

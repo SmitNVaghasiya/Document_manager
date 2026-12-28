@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
 
 import '../models/profile.dart';
+import '../providers/document_provider.dart';
 import '../utils/constants.dart';
 import '../utils/theme.dart';
 
@@ -9,6 +11,35 @@ import '../utils/theme.dart';
 /// DocVault design values, so the look is changed in one place.
 
 void go(BuildContext context, Widget page) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+
+/// Covers a locked person's page again once the app has relocked, keeping whatever is underneath.
+class ProfileGuard extends StatelessWidget {
+  const ProfileGuard({super.key, required this.profileId, required this.child});
+
+  final String? profileId;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = context.watch<DocumentProvider>();
+    final pr = v.profileById(profileId);
+    if (pr == null || v.isUnlocked(pr)) return child;
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: EmptyState(
+            icon: LucideIcons.lock,
+            title: '${pr.name} is locked',
+            body: 'Use your fingerprint, face or phone PIN to see these documents.',
+            action: PillButton(label: 'Unlock', height: 56, onTap: () => v.unlockProfile(pr)),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Rounded tappable surface used for every card/row in the design.
 class Tile extends StatelessWidget {
@@ -93,6 +124,7 @@ class PillButton extends StatelessWidget {
     this.dark = true,
     this.height = 60,
     this.busy = false,
+    this.danger = false,
   });
 
   final String label;
@@ -102,9 +134,16 @@ class PillButton extends StatelessWidget {
   final double height;
   final bool busy;
 
+  /// Red label, for delete.
+  final bool danger;
+
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : AppColors.ink;
+    final fg = dark
+        ? Colors.white
+        : danger
+        ? AppColors.danger
+        : AppColors.ink;
     return FilledButton(
       onPressed: busy ? () {} : onTap,
       style: FilledButton.styleFrom(
@@ -426,12 +465,13 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(height / 2)),
-      child: SizedBox(
-        height: height,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Center(
             widthFactor: 1,
+            heightFactor: 1,
             child: Text(
               text,
               maxLines: 1,
@@ -461,6 +501,7 @@ class Avatar extends StatelessWidget {
       foregroundColor: fg,
       child: Text(
         initials(profile.name).substring(0, 1),
+        textScaler: TextScaler.noScaling, // the circle does not grow with the text size
         style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w700),
       ),
     );
@@ -476,6 +517,7 @@ class ActionTile extends StatelessWidget {
     this.onTap,
     this.height = 84,
     this.radius = 20,
+    this.danger = false,
   });
 
   final IconData icon;
@@ -483,10 +525,15 @@ class ActionTile extends StatelessWidget {
   final VoidCallback? onTap;
   final double height;
   final double radius;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    final fg = onTap == null ? AppColors.dashed : AppColors.ink;
+    final fg = onTap == null
+        ? AppColors.dashed
+        : danger
+        ? AppColors.danger
+        : AppColors.ink;
     return Tile(
       onTap: onTap,
       radius: radius,
@@ -635,6 +682,11 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// The same spacing for rows put straight into a ListView, which then builds only the visible ones.
+List<Widget> spaced(Iterable<Widget> rows, {double gap = 8}) => [
+  for (final (i, row) in rows.indexed) ...[if (i > 0) SizedBox(height: gap), row],
+];
+
 /// Vertical list with even spacing (design uses 8px between rows).
 class Gapped extends StatelessWidget {
   const Gapped(this.children, {super.key, this.gap = 8});
@@ -763,6 +815,20 @@ void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Goes with [DocumentProvider.deleteDocLater]: the file is still there while this shows.
+void offerUndo(ScaffoldMessengerState messenger, String message, VoidCallback undo) {
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 6), // a second less than the provider waits
+        persist: false,
+        action: SnackBarAction(label: 'Undo', onPressed: undo),
+      ),
+    );
 }
 
 String errorText(Object e) => e is FormatException ? e.message : '$e';

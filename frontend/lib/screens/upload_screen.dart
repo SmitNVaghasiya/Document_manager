@@ -149,6 +149,17 @@ class _UploadSheetState extends State<UploadSheet> {
     if (d != null) setState(() => _expiry = d);
   }
 
+  Future<void> _changeExpiry() async {
+    final change = await pickFromSheet<bool>(
+      context,
+      title: 'Expiry date',
+      options: {true: ('Change date', LucideIcons.calendar), false: ('Remove expiry date', LucideIcons.x)},
+    );
+    if (!mounted || change == null) return;
+    if (change) return _pickExpiry();
+    setState(() => _expiry = null);
+  }
+
   Future<void> _newCategory() async {
     final c = await askText(context, title: 'New category', hint: 'e.g. Receipts', action: 'Add');
     if (c == null) return;
@@ -183,7 +194,10 @@ class _UploadSheetState extends State<UploadSheet> {
   }
 
   Future<void> _pickGroup() async {
-    final groups = vault.data.groups.where((g) => g.profileId == _profileId).toList();
+    final groups = vault.data.groups.where((g) {
+      final owner = vault.profileById(g.profileId);
+      return g.profileId == _profileId && !vault.isDeleting(g.id) && (owner == null || vault.isUnlocked(owner));
+    }).toList();
     final result = await showAppSheet<Object>(
       context,
       title: 'Add to group',
@@ -314,22 +328,12 @@ class _UploadSheetState extends State<UploadSheet> {
                       children: [
                         if (v.files.canUseCamera) ...[
                           Expanded(
-                            child: _BigChoice(
-                              icon: LucideIcons.camera,
-                              label: 'Take photo',
-                              dark: true,
-                              onTap: _takePhoto,
-                            ),
+                            child: _BigChoice(icon: LucideIcons.camera, label: 'Take photo', onTap: _takePhoto),
                           ),
                           const SizedBox(width: 10),
                         ],
                         Expanded(
-                          child: _BigChoice(
-                            icon: LucideIcons.filePlus,
-                            label: 'Choose file',
-                            dark: !v.files.canUseCamera,
-                            onTap: _chooseFiles,
-                          ),
+                          child: _BigChoice(icon: LucideIcons.filePlus, label: 'Choose file', onTap: _chooseFiles),
                         ),
                       ],
                     ),
@@ -408,7 +412,7 @@ class _UploadSheetState extends State<UploadSheet> {
                   ),
                   const SizedBox(height: 16),
                   Tile(
-                    onTap: _pickExpiry,
+                    onTap: _expiry == null ? _pickExpiry : _changeExpiry,
                     radius: 18,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     child: Row(
@@ -422,17 +426,6 @@ class _UploadSheetState extends State<UploadSheet> {
                             titleSize: 14,
                           ),
                         ),
-                        if (_expiry != null) ...[
-                          CircleBtn(
-                            icon: LucideIcons.x,
-                            label: 'Remove expiry date',
-                            bg: Colors.transparent,
-                            size: 40,
-                            iconSize: 16,
-                            onTap: () => setState(() => _expiry = null),
-                          ),
-                          const SizedBox(width: 4),
-                        ],
                         Switch(
                           value: _expiry != null && _remind,
                           onChanged: (b) async {
@@ -470,33 +463,36 @@ class _UploadSheetState extends State<UploadSheet> {
 }
 
 class _BigChoice extends StatelessWidget {
-  const _BigChoice({required this.icon, required this.label, required this.onTap, this.dark = false});
+  const _BigChoice({required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool dark;
 
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : AppColors.ink;
+    // Soft on purpose: "Save document" is the one dark button on this sheet.
     return Tile(
       onTap: onTap,
-      color: dark ? AppColors.ink : AppColors.surface,
       radius: 22,
       padding: EdgeInsets.zero,
-      child: SizedBox(
-        height: 84,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: fg, size: 24),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-          ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 84, minWidth: double.infinity),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
       ),
     );

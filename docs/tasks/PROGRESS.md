@@ -2,6 +2,29 @@
 
 Session log: what was done, decisions, what's next. Newest first. Open items live in [`REMINDERS.md`](REMINDERS.md).
 
+## Session 2026-12-28 (3) — undo, polish, getting started, branch `features-dec28`
+- **Undo after delete** (DM-5, the part with no format change): the delete is only on screen for 7 s; the file and the
+  index are untouched until then. Leaving the app does the delete; if the app is killed first, nothing is deleted.
+  The recycle bin is a plan: [`../ideas/recycle-bin.md`](../ideas/recycle-bin.md).
+- **DM-13:** Take photo and the Home filter button are soft, delete is red, the expiry row lost its × (tap the row to
+  change or remove the date). Launcher icon not done (your brand choice; the reminder icon uses the same file).
+- **Getting started** card on Home: 4 steps, ticks itself from the vault, hideable, gone for good when finished.
+- **Last backup** date on Storage; only a save that was finished counts. Two new settings keys, saved data unchanged.
+- Tests 40 → 49 (`test/features_test.dart`).
+
+## Session 2026-12-28 (2) — safety fixes (DM-25, DM-15), branch `fixes-dec28`
+- Everything found, with proof and before/after numbers: [`../findings.md`](../findings.md).
+- Vault paths from a restored index are refused; one vault change at a time; index saved after every file move and
+  before deletes; `docvault.json.bak` and "Open the last saved copy" for a damaged index; locked profiles hidden
+  everywhere; app switcher picture blocked when something is locked; streamed "save a copy"; zip off the UI thread.
+- `file_picker` 13.6.3, `archive` 4.8.3. No new package or permission; saved data unchanged.
+- Tests 23 → 40, 5 shuffled runs clean. Pictures: Screens workflow → branch `ui-screens`. Timings: `test/bench.dart`.
+
+**Decisions:** "delete group and its files" keeps History; a locked profile needs unlock to be deleted or restored over.
+**Not tried on a phone:** all of it, above all restore from a zip (now unpacks to shared storage), save a copy, the
+switcher picture and the folder picker.
+**Next:** the questions in `findings.md`; `features-dec28`.
+
 ## Session 2026-12-28 — GitHub workflow for the signed APK (DM-29)
 - `.github/workflows/android.yml`: analyze + tests, and a signed arm64 APK on every push that touches more than docs.
   Public repo: push and manual triggers only, never pull requests.

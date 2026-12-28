@@ -74,7 +74,9 @@ class NotificationService {
     for (final d in docs) {
       final e = d.expiry;
       if (e == null || !d.remind || d.isArchived) continue;
-      final label = owner[d.profileId]?.possessive(d.name) ?? d.name;
+      final pr = owner[d.profileId];
+      // A locked person's document is not named where anyone can read it.
+      final label = pr?.possessive(pr.locked ? 'document' : d.name) ?? d.name;
       final window = remindDays[d.profileId] ?? 30;
       final steps = {window, if (window > 7) 7, 0};
       var k = 0;

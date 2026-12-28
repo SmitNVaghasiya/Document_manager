@@ -19,11 +19,12 @@ Legend: ✅ done · 🟡 built, rough edges · 🔧 partly built · ⬜ not star
 |---|---|---|---|
 | 1 | Lockout: app lock on + device screen lock removed → can't open the app | `services/auth_service.dart`, `main.dart` lock gate | Next |
 | 2 | ~~Picker errors silent~~ — fixed 2026-12-06 (snackbar) | `upload_screen.dart` | Done |
-| 3 | `saveCopy` loads the whole file into memory (big backup zip → OOM) | `services/file_service.dart` | Before Play |
+| 3 | ~~`saveCopy` loads the whole file into memory~~ — fixed 2026-12-28 (streamed) | `services/file_service.dart` | Done |
 | 4 | ~~Delete removed the file before saving the manifest~~ — fixed 2026-12-06 (manifest first) | `deleteDoc` / `deleteGroup` | Done |
-| 5 | Import copies files before `save()`; a mid-loop error leaves orphan files | `DocumentProvider.addDocuments` | With recycle bin |
-| 6 | Corrupt `docvault.json` has no recovery path | `StorageService` | Before Play |
-| 7 | ~~Zip path traversal~~ — verified 2026-12-06: `archive` 4.5 `extractFileToDisk` keeps entries inside the output dir | `unpackBackup` | Done |
+| 5 | ~~Failed import leaves orphan files~~ — fixed 2026-12-28 | `DocumentProvider.addDocuments` | Done |
+| 6 | ~~Corrupt `docvault.json` has no recovery path~~ — fixed 2026-12-28 (`.bak`, "Open the last saved copy") | `StorageService` | Done |
+| 7 | ~~Zip and index path traversal~~ — 2026-12-28: index paths outside the vault are refused, links removed after unzip | `unpackBackup`, `StorageService.read` | Done |
+| 9 | Open questions on lock, backup and screenshots | `../findings.md` | Owner |
 | 8 | Manifest read only at startup — outside edits to the folder not seen | `DocumentProvider.init` | With "reload" (§3) |
 
 ## 3. Remaining features (from `docs/planning/docvault_dev_plan.md`, 2026-11-19)

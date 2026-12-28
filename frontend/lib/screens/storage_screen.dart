@@ -10,6 +10,11 @@ import '../utils/theme.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/ui.dart';
 
+Future<void> backUpNow(BuildContext context) async {
+  final saved = await runBusy(context, context.read<DocumentProvider>().backUp);
+  if (saved == true && context.mounted) toast(context, 'Backup saved');
+}
+
 class StorageScreen extends StatelessWidget {
   const StorageScreen({super.key});
 
@@ -24,7 +29,7 @@ class StorageScreen extends StatelessWidget {
       bottom: Row(
         children: [
           Expanded(
-            child: PillButton(label: 'Back up now', onTap: () => _backup(context, v)),
+            child: PillButton(label: 'Back up now', onTap: () => backUpNow(context)),
           ),
           const SizedBox(width: 10),
           CircleBtn(
@@ -61,6 +66,10 @@ class StorageScreen extends StatelessWidget {
                   '${plural(docs, 'document')}${snap.hasData ? ' · ${fmtSize(snap.data!)}' : ''}',
                   style: const TextStyle(fontSize: 13, color: AppColors.onDarkMuted),
                 ),
+              ),
+              Text(
+                v.lastBackup == null ? 'No backup saved yet' : 'Last backup ${fmtDate(v.lastBackup!)}',
+                style: const TextStyle(fontSize: 13, color: AppColors.onDarkMuted),
               ),
               const SizedBox(height: 12),
               PillButton(label: 'Change folder', dark: false, height: 48, onTap: () => _changeFolder(context, v)),
@@ -101,13 +110,6 @@ class StorageScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _backup(BuildContext context, DocumentProvider v) async {
-    final zip = await runBusy(context, v.exportBackupZip);
-    if (zip == null) return;
-    final saved = await v.files.saveCopy(zip);
-    if (saved && context.mounted) toast(context, 'Backup saved');
-  }
-
   Future<void> _changeFolder(BuildContext context, DocumentProvider v) async {
     final picked = await v.files.pickFolder('Choose where to keep your vault');
     if (picked == null || !context.mounted) return;
@@ -129,6 +131,10 @@ class _Tree extends StatelessWidget {
     final rows = <(int, IconData, String, String?)>[(0, LucideIcons.folder, AppConstants.vaultFolderName, null)];
     for (final pr in v.profiles) {
       final mine = v.data.docs.where((d) => d.profileId == pr.id).toList();
+      if (!v.isUnlocked(pr)) {
+        rows.add((1, LucideIcons.lock, pr.name, 'Locked'));
+        continue;
+      }
       rows.add((1, LucideIcons.folder, pr.name, plural(mine.where((d) => !d.isArchived).length, 'document')));
       final cats = mine.map((d) => d.category).toSet().toList()..sort();
       for (final c in cats) {

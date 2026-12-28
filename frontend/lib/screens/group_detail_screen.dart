@@ -35,7 +35,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     final docs = v.docsInGroup(g.id);
     final owner = v.profileById(g.profileId);
 
-    return AppPage(
+    return ProfileGuard(
+      profileId: g.profileId,
+      child: AppPage(
       gap: 18,
       header: TopBar(
         title: g.name,
@@ -164,6 +166,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                   label: 'Delete group',
                   icon: LucideIcons.trash2,
                   dark: false,
+                  danger: true,
                   height: 48,
                   onTap: () => _delete(v, g, docs),
                 ),
@@ -171,6 +174,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             ],
           ),
       ],
+    ),
     );
   }
 
@@ -201,11 +205,15 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     }
     if (!mounted) return;
     final body = deleteFiles
-        ? '${plural(docs.length, 'file')} will be removed from your phone. This cannot be undone.'
+        ? '${plural(docs.length, 'file')} will be removed from your phone. Older copies in History stay. '
+              'You can undo for a few seconds.'
         : 'The group is removed; its files stay in your vault.';
     if (!await confirm(context, title: 'Delete ${g.name}?', body: body)) return;
-    await v.deleteGroup(g, deleteFiles: deleteFiles);
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    v.deleteGroupLater(g, deleteFiles: deleteFiles);
+    offerUndo(messenger, '${g.name} deleted', v.undoDelete);
   }
 }
 

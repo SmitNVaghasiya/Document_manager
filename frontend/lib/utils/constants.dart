@@ -11,6 +11,8 @@ abstract final class AppConstants {
   static const prefVaultPath = 'vault_path';
   static const prefSort = 'sort_order';
   static const prefAppLock = 'app_lock';
+  static const prefLastBackup = 'last_backup';
+  static const prefChecklistHidden = 'checklist_hidden';
 
   static const relations = ['Parent', 'Spouse', 'Child', 'Sibling', 'Other'];
   static const remindOptions = {7: '1 week', 14: '2 weeks', 30: '1 month'};

@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -20,10 +24,20 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
+  // A tap whose save failed (storage full, permission taken away) must not look like it worked.
+  PlatformDispatcher.instance.onError = (error, stack) {
+    if (error is! FileSystemException) return false;
+    _messenger.currentState?.showSnackBar(
+      const SnackBar(content: Text('Could not save to your vault folder. Check free space and file access.')),
+    );
+    return true;
+  };
   final vault = DocumentProvider();
   await vault.init();
   runApp(ChangeNotifierProvider.value(value: vault, child: const DocVaultApp()));
 }
+
+final _messenger = GlobalKey<ScaffoldMessengerState>();
 
 class DocVaultApp extends StatelessWidget {
   const DocVaultApp({super.key});
@@ -33,6 +47,7 @@ class DocVaultApp extends StatelessWidget {
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _messenger,
       theme: AppTheme.light,
       // Above the navigator so the lock covers every open page.
       builder: (context, child) => LockGate(child: child!),
@@ -76,6 +91,8 @@ class _LockGateState extends State<LockGate> {
     super.initState();
     _listener = AppLifecycleListener(
       onHide: () {
+        // Leaving the app ends the chance to undo a delete.
+        unawaited(context.read<DocumentProvider>().commitDelete());
         // A slow PIN entry (app or profile unlock) would otherwise relock right after unlocking.
         if (!context.read<DocumentProvider>().auth.busy) _hiddenAt ??= DateTime.now();
       },
