@@ -8,7 +8,7 @@ Flutter app (Android first) for a family's documents: upload (file or camera), n
 Everything is stored as a **plain folder** (`DocVault/<Person>/<Category>/…`) + `docvault.json`. Reminders before
 expiry. Backup = zip or copy the folder; restore on a new phone. No account, no server.
 
-**Where we are:** v1.0.0+1. 40 tests pass · `flutter analyze`: 0 issues (GitHub, 2026-12-28; safety fixes in
+**Where we are:** v1.0.0+1. 49 tests pass · `flutter analyze`: 0 issues (GitHub, 2026-12-28; safety fixes in
 `docs/findings.md`). Headless-emulator run 2026-12-06:
 welcome → vault → upload (file) → view → delete all work. Not on Play. Never phone-tested by the owner since this copy.
 
@@ -34,10 +34,12 @@ welcome → vault → upload (file) → view → delete all work. Not on Play. N
 | Storage | Folder tree view, keep folders in sync, move vault | 🟡 | |
 | Backup | Zip backup, restore from folder or zip | 🟡 | |
 | Tools | Photos → PDF, merge, extract pages, compress image | 🟡 | |
+| Delete | Undo for a few seconds (documents, groups) | 🟡 | |
+| Home | Getting started card (4 steps), last backup date on Storage | 🟡 | |
 | Theme | V3 design, Plus Jakarta Sans, light only | 🟡 | |
 
 ## Not built yet
-Recycle bin, undo, dark mode, reload-from-disk, thumbnails, crop/rotate, Drive backup, OCR. Full list + open decisions:
+Recycle bin, undo after rename, dark mode, reload-from-disk, thumbnails, crop/rotate, Drive backup, OCR. Full list + open decisions:
 `docs/tasks/REMINDERS.md`.
 
 ## Test next on the phone
