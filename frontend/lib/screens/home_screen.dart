@@ -68,6 +68,7 @@ class HomeScreen extends StatelessWidget {
               style: IconButton.styleFrom(backgroundColor: AppColors.ink, fixedSize: const Size.square(52)),
               icon: Text(
                 initials(v.me.name),
+                textScaler: TextScaler.noScaling,
                 style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
@@ -91,7 +92,7 @@ class HomeScreen extends StatelessWidget {
           const SectionTitle('Pinned'),
           const SizedBox(height: 16),
           SizedBox(
-            height: 136,
+            height: 76 + MediaQuery.textScalerOf(context).scale(60), // 136 at normal text size
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,

@@ -12,10 +12,11 @@ import '../widgets/ui.dart';
 
 /// Full-screen in-app viewer: PDFs (zoom, scroll) and images (pinch zoom).
 class ViewerScreen extends StatelessWidget {
-  const ViewerScreen({super.key, required this.path, required this.title});
+  const ViewerScreen({super.key, required this.path, required this.title, this.profileId});
 
   final String path;
   final String title;
+  final String? profileId;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +39,9 @@ class ViewerScreen extends StatelessWidget {
         ),
       );
     }
-    return Scaffold(
+    return ProfileGuard(
+      profileId: profileId,
+      child: Scaffold(
       backgroundColor: AppColors.preview,
       appBar: AppBar(
         backgroundColor: AppColors.ink,
@@ -58,6 +61,7 @@ class ViewerScreen extends StatelessWidget {
         ],
       ),
       body: body,
+    ),
     );
   }
 }

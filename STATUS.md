@@ -1,6 +1,6 @@
 # STATUS — DocVault
 
-_Last updated: 2026-12-06. **Read this first.** One page: what exists, what works, what to test next._
+_Last updated: 2026-12-28. **Read this first.** One page: what exists, what works, what to test next._
 _Update the date and the "Phone result" column after every phone test. Details live in `docs/tasks/`, not here._
 
 ## What the app is
@@ -8,7 +8,8 @@ Flutter app (Android first) for a family's documents: upload (file or camera), n
 Everything is stored as a **plain folder** (`DocVault/<Person>/<Category>/…`) + `docvault.json`. Reminders before
 expiry. Backup = zip or copy the folder; restore on a new phone. No account, no server.
 
-**Where we are:** v1.0.0+1. 23 tests pass · `flutter analyze`: 0 issues (2026-12-06). Headless-emulator run 2026-12-06:
+**Where we are:** v1.0.0+1. 40 tests pass · `flutter analyze`: 0 issues (GitHub, 2026-12-28; safety fixes in
+`docs/findings.md`). Headless-emulator run 2026-12-06:
 welcome → vault → upload (file) → view → delete all work. Not on Play. Never phone-tested by the owner since this copy.
 
 ## Legend
@@ -43,4 +44,7 @@ Recycle bin, undo, dark mode, reload-from-disk, thumbnails, crop/rotate, Drive b
 1. Fresh install → welcome → add 3 docs (file, camera, multi-photo PDF) → find each by search.
 2. Set an expiry 1 day out → notification arrives.
 3. Turn on app lock → background 1 min → reopen.
-4. Backup zip → uninstall → reinstall → restore.
+4. Backup zip saved outside the app → uninstall → reinstall → restore; check the vault is then in shared storage.
+5. Change folder and Restore folder still open the folder picker (library upgraded 2026-12-28).
+6. App lock on → open a document → app switcher shows no picture of it.
+7. Save a copy of a large file or backup zip.

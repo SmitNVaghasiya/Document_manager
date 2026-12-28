@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
 
 import '../models/profile.dart';
+import '../providers/document_provider.dart';
 import '../utils/constants.dart';
 import '../utils/theme.dart';
 
@@ -9,6 +11,35 @@ import '../utils/theme.dart';
 /// DocVault design values, so the look is changed in one place.
 
 void go(BuildContext context, Widget page) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+
+/// Covers a locked person's page again once the app has relocked, keeping whatever is underneath.
+class ProfileGuard extends StatelessWidget {
+  const ProfileGuard({super.key, required this.profileId, required this.child});
+
+  final String? profileId;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = context.watch<DocumentProvider>();
+    final pr = v.profileById(profileId);
+    if (pr == null || v.isUnlocked(pr)) return child;
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: EmptyState(
+            icon: LucideIcons.lock,
+            title: '${pr.name} is locked',
+            body: 'Use your fingerprint, face or phone PIN to see these documents.',
+            action: PillButton(label: 'Unlock', height: 56, onTap: () => v.unlockProfile(pr)),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Rounded tappable surface used for every card/row in the design.
 class Tile extends StatelessWidget {
@@ -426,12 +457,13 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(height / 2)),
-      child: SizedBox(
-        height: height,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Center(
             widthFactor: 1,
+            heightFactor: 1,
             child: Text(
               text,
               maxLines: 1,
@@ -461,6 +493,7 @@ class Avatar extends StatelessWidget {
       foregroundColor: fg,
       child: Text(
         initials(profile.name).substring(0, 1),
+        textScaler: TextScaler.noScaling, // the circle does not grow with the text size
         style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w700),
       ),
     );
@@ -634,6 +667,11 @@ class EmptyState extends StatelessWidget {
     );
   }
 }
+
+/// The same spacing for rows put straight into a ListView, which then builds only the visible ones.
+List<Widget> spaced(Iterable<Widget> rows, {double gap = 8}) => [
+  for (final (i, row) in rows.indexed) ...[if (i > 0) SizedBox(height: gap), row],
+];
 
 /// Vertical list with even spacing (design uses 8px between rows).
 class Gapped extends StatelessWidget {

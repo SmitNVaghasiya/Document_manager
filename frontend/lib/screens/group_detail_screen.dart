@@ -35,7 +35,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     final docs = v.docsInGroup(g.id);
     final owner = v.profileById(g.profileId);
 
-    return AppPage(
+    return ProfileGuard(
+      profileId: g.profileId,
+      child: AppPage(
       gap: 18,
       header: TopBar(
         title: g.name,
@@ -171,6 +173,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             ],
           ),
       ],
+    ),
     );
   }
 

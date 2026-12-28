@@ -36,6 +36,9 @@ class DocumentProvider extends ChangeNotifier {
   String? root;
   bool ready = false;
   String? loadError;
+
+  /// A vault whose index would not open but has an earlier copy that does.
+  String? recoverPath;
   SortOrder sort = SortOrder.priority;
   bool appLock = false;
 
@@ -55,6 +58,7 @@ class DocumentProvider extends ChangeNotifier {
     try {
       await notifications.init();
     } catch (_) {}
+    unawaited(files.clearTemp().catchError((_) {}));
     final path = prefs.getString(AppConstants.prefVaultPath);
     if (path != null) {
       try {
@@ -64,19 +68,59 @@ class DocumentProvider extends ChangeNotifier {
         } else {
           data = d;
           root = path;
+          if (await _reconnect()) await storage.write(path, data);
         }
       } catch (e) {
-        loadError = 'Could not read your vault: $e';
+        loadError =
+            'DocVault could not open the index of your vault: ${e is FormatException ? e.message : e}. '
+            'Your files are still in ${storage.displayPath(path)}.';
       }
+      if (root == null && await storage.readBackup(path) != null) recoverPath = path;
     }
     ready = true;
     notifyListeners();
-    if (hasVault) unawaited(_reschedule());
+    if (hasVault) {
+      unawaited(auth.hidePreview(_private));
+      unawaited(_reschedule());
+    }
   }
+
+  /// Something is locked, so pages shouldn't show in the app switcher.
+  bool get _private => appLock || data.profiles.any((p) => p.locked);
+
+  /// Points entries at files that an interrupted rename had already moved. True if any were found.
+  Future<bool> _reconnect() async {
+    final claimed = {for (final d in data.docs) d.path};
+    var found = false;
+    for (final d in data.docs) {
+      if (await File(absPath(d)).exists()) continue;
+      final at = await storage.findMoved(root!, desiredPath(d), d.sizeBytes, claimed);
+      if (at == null) continue;
+      d.path = at;
+      claimed.add(at);
+      found = true;
+    }
+    return found;
+  }
+
+  /// Opens the copy of the index from before the last save. The damaged one is renamed, not deleted.
+  Future<void> openLastGood() => _exclusive(() async {
+    final path = recoverPath!;
+    final d = (await storage.readBackup(path))!;
+    final damaged = storage.manifest(path);
+    if (await damaged.exists()) {
+      await damaged.rename(p.join(path, 'docvault.damaged-${DateTime.now().millisecondsSinceEpoch}.json'));
+    }
+    data = d;
+    await _setRoot(path);
+    await _reconnect();
+    await _persist();
+  });
 
   Future<void> _setRoot(String path) async {
     root = path;
     loadError = null;
+    recoverPath = null;
     activeProfileId = null;
     _unlockedProfiles.clear();
     final prefs = await SharedPreferences.getInstance();
@@ -88,11 +132,14 @@ class DocumentProvider extends ChangeNotifier {
     await Directory(path).create(recursive: true);
     data =
         await storage.read(path) ??
+        // A folder that lost its index still has the earlier copy: never start empty over it.
+        await storage.readBackup(path) ??
         VaultData(
           profiles: [Profile(id: _uuid.v4(), name: myName.trim(), relation: 'Me', isMe: true)],
         );
-    await storage.write(path, data);
     await _setRoot(path);
+    await _reconnect();
+    await storage.write(path, data);
     notifyListeners();
     await notifications.requestPermission();
     unawaited(_reschedule());
@@ -107,35 +154,48 @@ class DocumentProvider extends ChangeNotifier {
   }
 
   /// Opens an existing vault folder, e.g. copied from an old phone.
-  /// Locks use this device's fingerprint/PIN, so they are cleared.
-  Future<void> restoreFrom(String path) async {
+  /// Locks use this device's fingerprint/PIN, so they are cleared. False if the person could not unlock.
+  Future<bool> restoreFrom(String path) async {
     final d = await storage.read(path);
     if (d == null) throw const FileSystemException('No docvault.json in that folder');
+    // Restoring removes locks, so a locked vault on this phone has to be unlocked first.
+    if (profiles.any((e) => e.locked) && await auth.isSupported && !await auth.authenticate('Confirm to restore')) {
+      return false;
+    }
     for (final pr in d.profiles) {
       pr.locked = false;
     }
     if (!d.profiles.any((e) => e.isMe)) {
       d.profiles.insert(0, Profile(id: _uuid.v4(), name: 'Me', relation: 'Me', isMe: true));
     }
-    data = d;
-    await _setRoot(path);
-    await storage.write(path, data);
+    await _exclusive(() async {
+      data = d;
+      await _setRoot(path);
+      await _reconnect();
+      await storage.write(path, data);
+    });
     notifyListeners();
+    unawaited(auth.hidePreview(_private));
     await notifications.requestPermission();
     unawaited(_reschedule());
+    return true;
   }
 
   /// Unpacks a backup zip next to the default vault location and returns
   /// the folder holding its docvault.json (null if none).
   Future<String?> unpackBackup(String zipPath) async {
-    final base = p.dirname(await storage.defaultVaultPath(shared: false));
+    // In shared storage where allowed: the app's own folder is deleted with the app.
+    final shared =
+        Platform.isAndroid && await storage.ensureStorageAccess(await storage.defaultVaultPath(shared: true));
+    final base = p.dirname(await storage.defaultVaultPath(shared: shared));
     final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '-');
     final out = p.join(base, 'DocVault restore $stamp');
     await files.unzip(zipPath, out);
-    await for (final e in Directory(out).list(recursive: true)) {
-      if (e is File && p.basename(e.path) == AppConstants.manifestName) return p.dirname(e.path);
-    }
-    return null;
+    final found = [
+      await for (final e in Directory(out).list(recursive: true))
+        if (e is File && p.basename(e.path) == AppConstants.manifestName) e.parent.path,
+    ]..sort((a, b) => a.length.compareTo(b.length));
+    return found.firstOrNull;
   }
 
   // ---------------------------------------------------------------- queries
@@ -261,19 +321,58 @@ class DocumentProvider extends ChangeNotifier {
 
   // ---------------------------------------------------------------- saving
 
+  Future<void>? _busy;
+
+  /// One change to the vault at a time: two saves at once would move the same files and mix up the index.
+  Future<T> _exclusive<T>(Future<T> Function() change) async {
+    while (_busy != null) {
+      await _busy;
+    }
+    final done = Completer<void>();
+    _busy = done.future;
+    try {
+      return await change();
+    } finally {
+      _busy = null;
+      done.complete();
+    }
+  }
+
   /// Persists the vault. Call after mutating any model object.
-  Future<void> save() async {
-    await _resync();
-    await storage.write(root!, data);
+  Future<void> save() => _exclusive(_persist);
+
+  Future<void> _persist() async {
+    final path = root!;
+    if (data.keepInSync && data.docs.any((d) => d.path != desiredPath(d))) {
+      // The new names reach the index before any file moves, so an interrupted move can be followed.
+      await storage.write(path, data);
+      await _resync();
+    }
+    await storage.write(path, data);
     notifyListeners();
+    unawaited(auth.hidePreview(_private));
     unawaited(_reschedule());
   }
 
+  bool _rescheduling = false;
+  bool _rescheduleAgain = false;
+
+  /// Cancels and re-creates the reminders. Never two runs at once: the older one would re-add stale reminders.
   Future<void> _reschedule() async {
+    if (_rescheduling) {
+      _rescheduleAgain = true;
+      return;
+    }
+    _rescheduling = true;
     try {
-      await notifications.reschedule(data.docs, data.profiles);
+      do {
+        _rescheduleAgain = false;
+        await notifications.reschedule(data.docs, data.profiles);
+      } while (_rescheduleAgain);
     } catch (e) {
       debugPrint('Reminder scheduling failed: $e');
+    } finally {
+      _rescheduling = false;
     }
   }
 
@@ -294,20 +393,27 @@ class DocumentProvider extends ChangeNotifier {
   }
 
   /// Keeps folders matching what the app shows (when "Keep folders in sync" is on).
-  Future<void> _resync({bool force = false}) async {
-    if (!data.keepInSync && !force) return;
+  Future<void> _resync() async {
+    // Twice: a file can be waiting for a name that another one gives up in the first pass.
     for (var pass = 0; pass < 2; pass++) {
       var moved = false;
       for (final d in data.docs) {
         final want = desiredPath(d);
         if (d.path == want) continue;
-        final got = await storage.move(root!, d.path, want);
-        moved |= got != d.path;
-        d.path = got;
+        final from = d.path;
+        try {
+          d.path = await storage.move(root!, from, want);
+        } on FileSystemException {
+          continue; // That file stays where it is; everything else still saves.
+        }
+        if (d.path == from) continue;
+        moved = true;
+        // Record each move at once: a kill can then strand one file at most, and [_reconnect] finds it.
+        await storage.write(root!, data);
+        await storage.pruneEmptyParents(root!, from);
       }
       if (!moved) break;
     }
-    await storage.pruneEmptyDirs(root!);
   }
 
   // ---------------------------------------------------------------- documents
@@ -333,7 +439,7 @@ class DocumentProvider extends ChangeNotifier {
     DateTime? expiry,
     bool remind = true,
     Doc? replacing,
-  }) async {
+  }) => _exclusive(() async {
     final sources = <(XFile, String)>[];
     if (picked.length > 1 && combine) {
       sources.add((XFile(await files.combinePicked(picked, name)), name));
@@ -347,32 +453,42 @@ class DocumentProvider extends ChangeNotifier {
 
     final now = DateTime.now();
     final added = <Doc>[];
-    for (final (file, docName) in sources) {
-      final ext = p.extension(file.name.isEmpty ? file.path : file.name).replaceFirst('.', '').toLowerCase();
-      final doc = Doc(
-        id: _uuid.v4(),
-        name: docName.trim().isEmpty ? 'Untitled' : docName.trim(),
-        category: category,
-        profileId: profileId,
-        groupId: groupId,
-        path: '',
-        addedAt: now,
-        expiry: expiry,
-        remind: remind,
-        order: groupId == null ? 0 : _nextOrder(groupId) + added.length,
-      );
-      if (replacing != null) {
+    try {
+      for (final (file, docName) in sources) {
+        final ext = p.extension(file.name.isEmpty ? file.path : file.name).replaceFirst('.', '').toLowerCase();
+        final doc = Doc(
+          id: _uuid.v4(),
+          name: docName.trim().isEmpty ? 'Untitled' : docName.trim(),
+          category: category,
+          profileId: profileId,
+          groupId: groupId,
+          path: '',
+          addedAt: now,
+          expiry: expiry,
+          remind: remind,
+          order: groupId == null ? 0 : _nextOrder(groupId) + added.length,
+        );
+        if (replacing != null) {
+          doc
+            ..pinnedAt = replacing.pinnedAt
+            ..order = replacing.order
+            ..groupId = replacing.groupId
+            ..locked = replacing.locked;
+        }
+        doc.path = await storage.import(root!, file, desiredPath(doc, ext: ext));
+        added.add(doc);
+        final abs = absPath(doc);
         doc
-          ..pinnedAt = replacing.pinnedAt
-          ..order = replacing.order
-          ..groupId = replacing.groupId;
+          ..sizeBytes = await File(abs).length()
+          ..pages = await files.pageCount(abs);
       }
-      doc.path = await storage.import(root!, file, desiredPath(doc, ext: ext));
-      final abs = absPath(doc);
-      doc
-        ..sizeBytes = await File(abs).length()
-        ..pages = await files.pageCount(abs);
-      added.add(doc);
+    } catch (_) {
+      // Take back the copies already made. The originals are untouched, so the person can try again.
+      for (final d in added) {
+        await storage.deleteFile(root!, d.path);
+        await storage.pruneEmptyParents(root!, d.path);
+      }
+      rethrow;
     }
 
     if (replacing != null) {
@@ -384,9 +500,9 @@ class DocumentProvider extends ChangeNotifier {
     }
     _registerCategory(category);
     data.docs.addAll(added);
-    await save();
+    await _persist();
     return added;
-  }
+  });
 
   Future<void> updateDetails(
     Doc d, {
@@ -416,12 +532,22 @@ class DocumentProvider extends ChangeNotifier {
     await save();
   }
 
-  // Manifest first, then the file: a crash in between leaves a stray file, never a broken entry.
-  Future<void> deleteDoc(Doc d) async {
-    data.docs.remove(d);
-    if (d.groupId != null) _renumber(d.groupId!);
-    await save();
-    await storage.deleteFile(root!, d.path);
+  Future<void> deleteDoc(Doc d) => _exclusive(() => _remove({d}));
+
+  /// Index first, then the files: a crash in between leaves a stray file, never a broken entry.
+  Future<void> _remove(Set<Doc> gone) async {
+    final groups = {for (final d in gone) ?d.groupId};
+    data.docs.removeWhere(gone.contains);
+    groups.forEach(_renumber);
+    await storage.write(root!, data);
+    // Never a file that another entry still points at.
+    final kept = {for (final d in data.docs) d.path};
+    for (final d in gone) {
+      if (kept.contains(d.path)) continue;
+      await storage.deleteFile(root!, d.path);
+      await storage.pruneEmptyParents(root!, d.path);
+    }
+    await _persist();
   }
 
   void _renumber(String groupId) {
@@ -471,28 +597,26 @@ class DocumentProvider extends ChangeNotifier {
       profileId: profileId,
       createdAt: DateTime.now(),
     );
-    data.groups.add(g);
-    _registerCategory(category);
-    await save();
+    await _exclusive(() async {
+      data.groups.add(g);
+      _registerCategory(category);
+      await _persist();
+    });
     return g;
   }
 
-  Future<void> deleteGroup(Group g, {required bool deleteFiles}) async {
-    final gone = <String>[];
-    for (final d in data.docs.where((d) => d.groupId == g.id).toList()) {
-      if (deleteFiles) {
-        gone.add(d.path);
-        data.docs.remove(d);
-      } else {
-        d.groupId = null;
-      }
+  /// With [deleteFiles] the current files go too. Older versions in History always stay.
+  Future<void> deleteGroup(Group g, {required bool deleteFiles}) => _exclusive(() async {
+    final members = data.docs.where((d) => d.groupId == g.id).toList();
+    final gone = {
+      if (deleteFiles) ...members.where((d) => !d.isArchived),
+    };
+    for (final d in members) {
+      if (!gone.contains(d)) d.groupId = null;
     }
     data.groups.remove(g);
-    await save();
-    for (final path in gone) {
-      await storage.deleteFile(root!, path);
-    }
-  }
+    await _remove(gone);
+  });
 
   // ---------------------------------------------------------------- profiles
 
@@ -503,23 +627,26 @@ class DocumentProvider extends ChangeNotifier {
     final clash = data.profiles.any((o) => o.id != pr.id && o.name.trim().toLowerCase() == name.toLowerCase());
     if (clash) return 'Another profile is already called $name';
     pr.name = name;
-    if (!data.profiles.contains(pr)) data.profiles.add(pr);
-    await save();
+    await _exclusive(() async {
+      if (!data.profiles.contains(pr)) data.profiles.add(pr);
+      await _persist();
+    });
     return null;
   }
 
   Profile newProfile() => Profile(id: _uuid.v4(), name: '', relation: 'Parent', color: data.profiles.length % 4);
 
-  Future<void> deleteProfile(Profile pr) async {
-    if (pr.isMe) return;
-    for (final d in data.docs.where((d) => d.profileId == pr.id).toList()) {
-      await storage.deleteFile(root!, d.path);
-      data.docs.remove(d);
-    }
-    data.groups.removeWhere((g) => g.profileId == pr.id);
-    data.profiles.remove(pr);
-    if (activeProfileId == pr.id) activeProfileId = null;
-    await save();
+  /// False if nothing was removed: it is you, or a locked profile the person could not unlock.
+  Future<bool> deleteProfile(Profile pr) async {
+    if (pr.isMe) return false;
+    if (!isUnlocked(pr) && await auth.isSupported && !await unlockProfile(pr)) return false;
+    await _exclusive(() async {
+      data.groups.removeWhere((g) => g.profileId == pr.id);
+      data.profiles.remove(pr);
+      if (activeProfileId == pr.id) activeProfileId = null;
+      await _remove(data.docs.where((d) => d.profileId == pr.id).toSet());
+    });
+    return true;
   }
 
   Future<bool> unlockProfile(Profile pr) async {
@@ -563,10 +690,9 @@ class DocumentProvider extends ChangeNotifier {
     await prefs.setString(AppConstants.prefSort, s.name);
   }
 
-  Future<void> setKeepInSync(bool on) async {
+  Future<void> setKeepInSync(bool on) {
     data.keepInSync = on;
-    if (on) await _resync(force: true);
-    await save();
+    return save();
   }
 
   Future<bool> setAppLock(bool on) async {
@@ -575,12 +701,13 @@ class DocumentProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(AppConstants.prefAppLock, on);
+    unawaited(auth.hidePreview(_private));
     return true;
   }
 
   /// Copies the vault into [picked] (or picked/DocVault) and switches to it.
   /// The old folder is left untouched. Returns an error message or null.
-  Future<String?> moveVaultTo(String picked) async {
+  Future<String?> moveVaultTo(String picked) => _exclusive(() async {
     final target = p.basename(picked) == AppConstants.vaultFolderName
         ? picked
         : p.join(picked, AppConstants.vaultFolderName);
@@ -592,11 +719,17 @@ class DocumentProvider extends ChangeNotifier {
     if (!await storage.ensureStorageAccess(target)) return 'Storage permission is needed for that folder.';
     await Directory(target).create(recursive: true);
     await storage.copyDir(root!, target);
-    if (await storage.read(target) == null) return 'Copy failed. Your vault is unchanged.';
+    // Switch only when every file arrived whole.
+    for (final d in data.docs) {
+      final from = File(absPath(d));
+      if (!await from.exists()) continue;
+      final to = File(storage.abs(target, d.path));
+      if (!await to.exists() || await to.length() != await from.length()) return 'Copy failed. Your vault is unchanged.';
+    }
     await _setRoot(target);
     notifyListeners();
     return null;
-  }
+  });
 
   Future<String> exportBackupZip() async {
     final stamp = DateTime.now().toIso8601String().substring(0, 10);

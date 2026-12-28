@@ -62,7 +62,9 @@ class _ProfileRow extends StatelessWidget {
     final n = v.docCount(profile.id);
     final mine = v.data.docs.where((d) => d.profileId == profile.id && !d.isArchived && d.expiry != null).toList()
       ..sort((a, b) => a.expiry!.compareTo(b.expiry!));
+    // A locked person's row says nothing about what they keep.
     final urgent = mine
+        .where((d) => v.isUnlocked(profile))
         .where((d) => const {ExpiryState.soon, ExpiryState.expired}.contains(v.expiryState(d)))
         .firstOrNull;
     final badge = urgent == null ? null : expiryPill(v, urgent, withName: true, height: 24);

@@ -104,8 +104,11 @@ class _RestoreScreenState extends State<RestoreScreen> {
     }
     setState(() => _busy = true);
     try {
-      await vault.restoreFrom(path);
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      final restored = await vault.restoreFrom(path);
+      if (!mounted) return;
+      if (restored) return Navigator.of(context).popUntil((r) => r.isFirst);
+      setState(() => _busy = false);
+      toast(context, 'Unlock to restore: restoring removes the locks on this phone');
     } catch (e) {
       if (mounted) {
         setState(() => _busy = false);
@@ -188,6 +191,12 @@ class _RestoreScreenState extends State<RestoreScreen> {
                             '${plural(found.profiles.length, 'profile')} · ${plural(docs, 'document')} · ${fmtSize(_size)}',
                             style: const TextStyle(fontSize: 14, color: AppColors.muted),
                           ),
+                          if (_path!.contains('/Android/data/'))
+                            const Text(
+                              'This copy is inside the app and is removed if you uninstall it. '
+                              'After restoring, move it in Storage & folders.',
+                              style: TextStyle(fontSize: 14, color: AppColors.accent),
+                            ),
                         ],
                       ),
               ),

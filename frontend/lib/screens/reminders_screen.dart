@@ -70,7 +70,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
               title: 'No history yet',
               body: 'When you upload a renewed copy, the old one is kept here instead of being deleted.',
             ),
-          Gapped([for (final d in history) _HistoryRow(doc: d)]),
+          ...spaced([for (final d in history) _HistoryRow(doc: d)]),
         ] else ...[
           if (active == 0 && upcoming.isEmpty && snoozed.isEmpty)
             const EmptyState(

@@ -89,7 +89,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 },
               ),
             ),
-          Gapped([for (final g in groups) GroupRow(group: g)]),
+          ...spaced([for (final g in groups) GroupRow(group: g)]),
         ] else ...[
           if (docs.isEmpty)
             EmptyState(
@@ -98,7 +98,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               body: 'Add one with the + button below.',
               action: PillButton(label: 'Add document', height: 52, onTap: () => showUploadSheet(context)),
             ),
-          Gapped([for (final d in docs) DocRow(doc: d)]),
+          ...spaced([for (final d in docs) DocRow(doc: d)]),
         ],
       ],
     );

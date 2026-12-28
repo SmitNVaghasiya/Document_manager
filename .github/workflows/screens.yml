@@ -1,0 +1,64 @@
+# Pictures of the app without a phone: put [screens] in a commit message, or start it by hand.
+# Draws the screens in a widget test with invented data and pushes only the PNG files to the orphan branch ui-screens.
+# This repo is public: push and manual triggers only, and never real documents or names in the pictures.
+name: Screens
+on:
+  push:
+    branches: ['**', '!ui-screens']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER_VERSION: 3.50.4
+
+jobs:
+  screens:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[screens]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # only to push the pictures to ui-screens
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/flutter
+            ~/.pub-cache
+          key: flutter-check-${{ env.FLUTTER_VERSION }}-${{ hashFiles('frontend/pubspec.lock') }}
+      - name: Install Flutter
+        run: |
+          [ -d "$RUNNER_TEMP/flutter/bin" ] || git clone -q --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+        working-directory: frontend
+      - run: flutter test test/screenshots.dart
+        working-directory: frontend
+      - name: Before-and-after timings
+        run: flutter test test/bench.dart
+        working-directory: frontend
+      - name: Push the pictures to ui-screens
+        if: ${{ !cancelled() }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          shots="$GITHUB_WORKSPACE/frontend/build/screens"
+          ls "$shots"/*.png > /dev/null
+          dir="$GITHUB_REF_NAME/$(git rev-parse --short HEAD)"
+          url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          work="$RUNNER_TEMP/ui-screens"
+          if ! git clone -q --depth 1 -b ui-screens "$url" "$work" 2>/dev/null; then
+            git init -q -b ui-screens "$work"
+            git -C "$work" remote add origin "$url"
+          fi
+          mkdir -p "$work/$dir"
+          cp "$shots"/*.png "$work/$dir/"
+          cd "$work"
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "screens: $dir"
+          git push -q origin ui-screens
