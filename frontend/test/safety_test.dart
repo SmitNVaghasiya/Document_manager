@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:document_manager/models/document.dart';
 import 'package:document_manager/providers/document_provider.dart';
 import 'package:document_manager/services/auth_service.dart';
 import 'package:document_manager/services/storage_service.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:path/path.dart' as p;
@@ -203,6 +205,45 @@ void main() {
     expect(phone.loadError, isNotNull);
   });
 
+  test('a damaged index opens from the last good copy and the damaged file is kept', () async {
+    await add('Passport');
+    await add('Deed');
+    final index = File(p.join(vault.root!, 'docvault.json'))..writeAsStringSync('{"profiles": [{');
+
+    final phone = DocumentProvider();
+    await phone.init();
+    expect(phone.hasVault, isFalse);
+    await expectLater(phone.createVault(vault.root!, 'New'), throwsFormatException);
+    expect(index.readAsStringSync(), '{"profiles": [{', reason: 'an empty vault must never be saved over it');
+
+    await phone.openLastGood();
+    expect(phone.data.docs.map((d) => d.name), contains('Passport'));
+    await expectNothingLost(phone.root!);
+    final kept = Directory(phone.root!).listSync().where((e) => p.basename(e.path).startsWith('docvault.damaged-'));
+    expect(kept, hasLength(1));
+  });
+
+  test('a folder whose index was deleted is not started again as empty', () async {
+    await add('Passport');
+    await vault.save();
+    File(p.join(vault.root!, 'docvault.json')).deleteSync();
+    final phone = DocumentProvider();
+    await phone.createVault(vault.root!, 'New');
+    expect(phone.data.docs.map((d) => d.name), ['Passport']);
+  });
+
+  test('saving a copy streams the file instead of loading it whole', () async {
+    final picker = _Picker();
+    final real = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = picker;
+    addTearDown(() => FilePickerPlatform.instance = real);
+    final big = File(p.join(tmp.path, 'backup.zip'))..writeAsBytesSync(List.filled(3 << 20, 7));
+
+    expect(await vault.files.saveCopy(big.path), isTrue);
+    expect(picker.bytes, 3 << 20);
+    expect(picker.largestChunk, lessThan(1 << 20));
+  });
+
   test('locks cannot be removed by restoring without unlocking', () async {
     final mom = vault.newProfile()
       ..name = 'Mom'
@@ -264,6 +305,34 @@ class _FailsSecondDelete extends StorageService {
   Future<void> deleteFile(String root, String rel) {
     if (++_calls == 2) throw StateError('app killed');
     return super.deleteFile(root, rel);
+  }
+}
+
+class _Picker extends FilePickerPlatform {
+  int bytes = 0;
+  int largestChunk = 0;
+
+  @override
+  bool get supportsSaveFileFromStream => true;
+
+  @override
+  Future<Uri?> saveFileFromStream({
+    required String fileName,
+    required Stream<Uint8List> data,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    Function(FilePickerStatus)? onFileSaving,
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    await for (final chunk in data) {
+      bytes += chunk.length;
+      if (chunk.length > largestChunk) largestChunk = chunk.length;
+    }
+    return Uri.file('/saved/$fileName');
   }
 }
 

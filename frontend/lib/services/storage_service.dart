@@ -61,18 +61,51 @@ class StorageService {
 
   File manifest(String root) => File(p.join(root, AppConstants.manifestName));
 
+  /// The index as it was before the last save.
+  File backup(String root) => File(p.join(root, '${AppConstants.manifestName}.bak'));
+
+  /// Null when there is no index. Throws when there is one that can't be trusted.
   Future<VaultData?> read(String root) async {
     final f = manifest(root);
     if (!await f.exists()) return null;
-    return VaultData.fromJson(jsonDecode(await f.readAsString()) as Map<String, dynamic>);
+    return _parse(await f.readAsString());
   }
+
+  /// Null when there is no earlier copy that opens.
+  Future<VaultData?> readBackup(String root) async {
+    try {
+      return _parse(await backup(root).readAsString());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  VaultData _parse(String text) {
+    final j = jsonDecode(text);
+    // A vault always has a profile. Without this an emptied file would open as an empty vault and be saved over.
+    if (j is! Map<String, dynamic> || j['profiles'] is! List || (j['profiles'] as List).isEmpty) {
+      throw const FormatException('The vault index is damaged');
+    }
+    if (j['documents'] is! List) throw const FormatException('The vault index is damaged');
+    final data = VaultData.fromJson(j);
+    if (!data.docs.every((d) => isInside(d.path))) {
+      throw const FormatException('The vault index points at files outside the vault folder');
+    }
+    return data;
+  }
+
+  /// Index paths are relative and stay in the vault; DocVault never writes any other kind.
+  static bool isInside(String rel) =>
+      rel.isNotEmpty && !rel.startsWith('/') && !p.isAbsolute(rel) && !rel.split(RegExp(r'[\\/]')).contains('..');
 
   /// Atomic write: a crash mid-save never leaves a half-written manifest.
   Future<void> write(String root, VaultData data) async {
     await Directory(root).create(recursive: true);
+    final target = manifest(root);
+    if (await target.exists()) await target.copy(backup(root).path);
     final tmp = File(p.join(root, '${AppConstants.manifestName}.tmp'));
     await tmp.writeAsString(const JsonEncoder.withIndent('  ').convert(data.toJson()), flush: true);
-    await tmp.rename(manifest(root).path);
+    await tmp.rename(target.path);
   }
 
   Future<String> defaultVaultPath({required bool shared}) async {
@@ -125,7 +158,12 @@ class StorageService {
     final rel = await _free(root, desired);
     final dst = File(abs(root, rel));
     await dst.parent.create(recursive: true);
-    await src.saveTo(dst.path);
+    try {
+      await src.saveTo(dst.path);
+    } catch (_) {
+      if (await dst.exists()) await dst.delete(); // half a copy; the source is untouched
+      rethrow;
+    }
     return rel;
   }
 
@@ -140,10 +178,25 @@ class StorageService {
     try {
       await src.rename(dst.path);
     } on FileSystemException {
+      // Shared storage ignores case, so these two names are one file: copying it onto itself would empty it.
+      if (to.toLowerCase() == from.toLowerCase()) return from;
       await src.copy(dst.path);
       await src.delete();
     }
     return to;
+  }
+
+  /// Where a file that an interrupted rename already moved ended up: [desired] or a numbered variant of it
+  /// that no entry claims and that has the right [size]. Null if there is none.
+  Future<String?> findMoved(String root, String desired, int size, Set<String> claimed) async {
+    final ext = p.posix.extension(desired);
+    final stem = desired.substring(0, desired.length - ext.length);
+    for (var i = 1; i <= 20; i++) {
+      final cand = i == 1 ? desired : '$stem ($i)$ext';
+      final f = File(abs(root, cand));
+      if (!claimed.contains(cand) && await f.exists() && await f.length() == size) return cand;
+    }
+    return null;
   }
 
   Future<void> deleteFile(String root, String rel) async {
@@ -151,17 +204,14 @@ class StorageService {
     if (await f.exists()) await f.delete();
   }
 
-  /// Removes folders left empty after moves/deletes (never the root itself).
-  Future<void> pruneEmptyDirs(String root) async {
-    final dir = Directory(root);
-    if (!await dir.exists()) return;
-    final dirs = await dir.list(recursive: true).where((e) => e is Directory).cast<Directory>().toList();
-    dirs.sort((a, b) => b.path.length.compareTo(a.path.length));
-    for (final d in dirs) {
+  /// Removes the folders that moving or deleting [rel] left empty (never the root itself).
+  Future<void> pruneEmptyParents(String root, String rel) async {
+    for (var dir = File(abs(root, rel)).parent; p.isWithin(root, dir.path); dir = dir.parent) {
       try {
-        if (await d.list().isEmpty) await d.delete();
+        if (!await dir.list().isEmpty) return;
+        await dir.delete();
       } on FileSystemException {
-        // Busy or not ours to remove; leave it.
+        return; // Already gone, busy or not ours to remove.
       }
     }
   }
@@ -176,16 +226,18 @@ class StorageService {
     return total;
   }
 
+  /// Copies a vault. The index goes last, so a copy cut short is never mistaken for a vault.
   Future<void> copyDir(String from, String to) async {
     await for (final e in Directory(from).list(recursive: true)) {
       final rel = p.relative(e.path, from: from);
       final target = p.join(to, rel);
       if (e is Directory) {
         await Directory(target).create(recursive: true);
-      } else if (e is File) {
+      } else if (e is File && !rel.startsWith(AppConstants.manifestName)) {
         await File(target).parent.create(recursive: true);
         await e.copy(target);
       }
     }
+    await manifest(from).copy(manifest(to).path);
   }
 }
