@@ -33,6 +33,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final groups = allGroups.where((g) => _category == null || g.category == _category).toList();
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, navClearance),
       children: [
         PageTitle(

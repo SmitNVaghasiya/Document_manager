@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/document_provider.dart';
 import '../utils/theme.dart';
+import '../widgets/ui.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
 import 'more_screen.dart';
@@ -39,7 +40,7 @@ class Shell extends StatelessWidget {
             bottom: false,
             child: IndexedStack(
               index: tab,
-              children: const [HomeScreen(), LibraryScreen(), RemindersScreen(), MoreScreen()],
+              children: const [_PullToReload(HomeScreen()), _PullToReload(LibraryScreen()), RemindersScreen(), MoreScreen()],
             ),
           ),
           bottomNavigationBar: SafeArea(
@@ -48,6 +49,27 @@ class Shell extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Pulling the page down reads the vault folder again.
+class _PullToReload extends StatelessWidget {
+  const _PullToReload(this.page);
+
+  final Widget page;
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: () async {
+        try {
+          await context.read<DocumentProvider>().reload();
+        } catch (e) {
+          if (context.mounted) toast(context, errorText(e));
+        }
+      },
+      child: page,
     );
   }
 }
