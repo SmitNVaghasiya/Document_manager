@@ -59,11 +59,3 @@ jobs:
           git add -A
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "screens: $dir"
           git push -q origin ui-screens
-      # Temporary: resolve the two packages that need a newer version and print the lockfile change.
-      - name: Resolve package upgrades
-        if: ${{ !cancelled() }}
-        working-directory: frontend
-        run: |
-          sed -i 's/^  file_picker: .*/  file_picker: ^13.6.3/; s/^  archive: .*/  archive: ^4.8.3/' pubspec.yaml
-          flutter pub upgrade file_picker archive
-          git diff -U6 pubspec.lock
