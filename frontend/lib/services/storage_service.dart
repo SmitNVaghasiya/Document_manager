@@ -135,7 +135,9 @@ class StorageService {
 
   static String sanitize(String name) {
     final s = name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    final cut = s.length > 80 ? s.substring(0, 80).trim() : s;
+    // Never half an emoji: no file can have such a name.
+    final end = s.length > 80 && (s.codeUnitAt(79) & 0xFC00) == 0xD800 ? 79 : 80;
+    final cut = s.length > 80 ? s.substring(0, end).trim() : s;
     return cut.isEmpty || cut == '.' || cut == '..' ? 'Untitled' : cut;
   }
 

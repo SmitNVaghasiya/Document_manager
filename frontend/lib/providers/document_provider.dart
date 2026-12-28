@@ -1,9 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show DateUtils, ThemeMode;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -45,6 +46,9 @@ class DocumentProvider extends ChangeNotifier {
   String? recoverPath;
   SortOrder sort = SortOrder.priority;
   bool appLock = false;
+
+  /// How long the app can be away before app and profile locks close again.
+  Duration lockAfter = const Duration(seconds: 30);
   bool checklistHidden = false;
 
   /// Light, dark, or whatever the phone is set to.
@@ -72,7 +76,11 @@ class DocumentProvider extends ChangeNotifier {
     try {
       await notifications.init();
     } catch (_) {}
-    unawaited(files.clearTemp().catchError((_) {}));
+    try {
+      draft = jsonDecode(prefs.getString(AppConstants.prefDraft) ?? 'null') as Map<String, dynamic>?;
+    } catch (_) {} // unreadable: the app must still start
+    // The photos of an unfinished add are still in the temp folders.
+    if (draft == null) unawaited(files.clearTemp().catchError((_) {}));
     final path = prefs.getString(AppConstants.prefVaultPath);
     if (path != null) {
       try {
@@ -121,15 +129,19 @@ class DocumentProvider extends ChangeNotifier {
   Future<void> openLastGood() => _exclusive(() async {
     final path = recoverPath!;
     final d = (await storage.readBackup(path))!;
-    final damaged = storage.manifest(path);
-    if (await damaged.exists()) {
-      await damaged.rename(p.join(path, 'docvault.damaged-${DateTime.now().millisecondsSinceEpoch}.json'));
-    }
+    await _setAside(path);
     data = d;
     await _setRoot(path);
     await _reconnect();
     await _persist();
   });
+
+  /// Renames the index in [path], so a save never replaces it.
+  Future<void> _setAside(String path) async {
+    final index = storage.manifest(path);
+    if (!await index.exists()) return;
+    await index.rename(p.join(path, 'docvault.damaged-${DateTime.now().millisecondsSinceEpoch}.json'));
+  }
 
   Future<void> _setRoot(String path) async {
     root = path;
@@ -163,19 +175,30 @@ class DocumentProvider extends ChangeNotifier {
     unawaited(_reschedule());
   }
 
+  /// True when [scan] can only open the copy from before the last change.
+  Future<bool> onlyOlderCopy(String path) async {
+    try {
+      return await storage.read(path) == null;
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<VaultData?> scan(String path) async {
     try {
-      return await storage.read(path);
+      final d = await storage.read(path);
+      if (d != null) return d;
     } catch (_) {
-      return null;
+      // Damaged: the copy from before the last save may still open.
     }
+    return storage.readBackup(path);
   }
 
   /// Opens an existing vault folder, e.g. copied from an old phone.
   /// Locks use this device's fingerprint/PIN, so they are cleared. False if the person could not unlock.
   Future<bool> restoreFrom(String path) async {
     await commitDelete();
-    final d = await storage.read(path);
+    final d = await scan(path) ?? await storage.read(path); // the second one says what is wrong
     if (d == null) throw const FileSystemException('No docvault.json in that folder');
     // Restoring removes locks, so a locked vault on this phone has to be unlocked first.
     if (profiles.any((e) => e.locked) && await auth.isSupported && !await auth.authenticate('Confirm to restore')) {
@@ -188,10 +211,19 @@ class DocumentProvider extends ChangeNotifier {
       d.profiles.insert(0, Profile(id: _uuid.v4(), name: 'Me', relation: 'Me', isMe: true));
     }
     await _exclusive(() async {
+      final was = (data, root);
       data = d;
+      root = path;
+      try {
+        if (await onlyOlderCopy(path)) await _setAside(path);
+        await _reconnect();
+        await storage.write(path, data);
+      } catch (_) {
+        data = was.$1; // the open vault stays open
+        root = was.$2;
+        rethrow;
+      }
       await _setRoot(path);
-      await _reconnect();
-      await storage.write(path, data);
     });
     notifyListeners();
     unawaited(auth.hidePreview(_private));
@@ -199,6 +231,29 @@ class DocumentProvider extends ChangeNotifier {
     unawaited(_reschedule());
     return true;
   }
+
+  /// Reads the folder again, for changes made outside the app. An index that does not open changes nothing here.
+  Future<void> reload() async {
+    reloading = true;
+    notifyListeners();
+    try {
+      await commitDelete();
+      await _exclusive(() async {
+        final d = await storage.read(root!);
+        if (d == null) throw const FormatException('The vault folder is not there. Nothing was changed.');
+        data = d;
+        if (activeProfile == null) activeProfileId = null;
+        if (await _reconnect()) await storage.write(root!, data);
+      });
+      unawaited(_reschedule());
+    } finally {
+      reloading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Every document object is about to be replaced, so a tap now would change one that is thrown away.
+  bool reloading = false;
 
   /// Unpacks a backup zip next to the default vault location and returns
   /// the folder holding its docvault.json (null if none).
@@ -209,12 +264,41 @@ class DocumentProvider extends ChangeNotifier {
     final base = p.dirname(await storage.defaultVaultPath(shared: shared));
     final stamp = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '-');
     final out = p.join(base, 'DocVault restore $stamp');
-    await files.unzip(zipPath, out);
-    final found = [
-      await for (final e in Directory(out).list(recursive: true))
-        if (e is File && p.basename(e.path) == AppConstants.manifestName) e.parent.path,
-    ]..sort((a, b) => a.length.compareTo(b.length));
-    return found.firstOrNull;
+    String? found;
+    try {
+      await files.unzip(zipPath, out);
+      if (!await Directory(out).exists() || await Directory(out).list().isEmpty) {
+        throw const FormatException('That zip is damaged or not complete. Copy it to this phone again.');
+      }
+      final all = [
+        await for (final e in Directory(out).list(recursive: true))
+          if (e is File && p.basename(e.path) == AppConstants.manifestName) e.parent.path,
+      ]..sort((a, b) => a.length.compareTo(b.length));
+      found = all.firstOrNull;
+      if (found != null && await scan(found) == null) {
+        found = null;
+        throw const FormatException('The backup in that zip is damaged. Try an older one.');
+      }
+      return found;
+    } finally {
+      // Someone's papers must not stay behind in shared storage when there is no vault to open.
+      if (found == null && await Directory(out).exists()) await Directory(out).delete(recursive: true);
+    }
+  }
+
+  // ---------------------------------------------------------------- unfinished add
+
+  /// What was on the add sheet when the app was closed behind it. Set at start only.
+  Map<String, dynamic>? draft;
+
+  /// Written before the camera opens and when the app is left, because Android may close the app there.
+  Future<void> keepDraft(Map<String, dynamic> d) async =>
+      (await SharedPreferences.getInstance()).setString(AppConstants.prefDraft, jsonEncode(d));
+
+  /// The add is saved or thrown away. Its photos leave the cache at the next start, with the other copies.
+  Future<void> dropDraft() async {
+    draft = null;
+    await (await SharedPreferences.getInstance()).remove(AppConstants.prefDraft);
   }
 
   // ---------------------------------------------------------------- queries
@@ -336,7 +420,7 @@ class DocumentProvider extends ChangeNotifier {
     return sorted(
       _active.followedBy(history).where((d) {
         final hay = [d.name, d.category, profileById(d.profileId)?.name ?? '', groupById(d.groupId)?.name ?? ''];
-        return hay.any((h) => h.toLowerCase().contains(s));
+        return s.split(RegExp(r'\s+')).every((w) => hay.any((h) => h.toLowerCase().contains(w)));
       }),
     );
   }
@@ -498,9 +582,11 @@ class DocumentProvider extends ChangeNotifier {
         if (replacing != null) {
           doc
             ..pinnedAt = replacing.pinnedAt
-            ..order = replacing.order
-            ..groupId = replacing.groupId
             ..locked = replacing.locked;
+          // Takes the old copy's place, unless the person chose another group. Further files go last.
+          if (groupId != null && groupId == replacing.groupId) {
+            doc.order = added.isEmpty ? replacing.order : _nextOrder(groupId) + added.length - 1;
+          }
         }
         doc.path = await storage.import(root!, file, desiredPath(doc, ext: ext));
         added.add(doc);
@@ -511,13 +597,13 @@ class DocumentProvider extends ChangeNotifier {
       }
     } catch (_) {
       // Take back the copies already made. The originals are untouched, so the person can try again.
-      for (final d in added) {
-        await storage.deleteFile(root!, d.path);
-        await storage.pruneEmptyParents(root!, d.path);
-      }
+      await _takeBack(added);
       rethrow;
     }
 
+    final old = replacing;
+    final before = (old?.archivedAt, old?.archivedNote, old?.pinnedAt, old?.snoozedUntil);
+    final orders = {for (final d in data.docs) d: d.order};
     if (replacing != null) {
       replacing
         ..archivedAt = now
@@ -527,9 +613,44 @@ class DocumentProvider extends ChangeNotifier {
     }
     _registerCategory(category);
     data.docs.addAll(added);
-    await _persist();
+    if (old?.groupId != null && old!.groupId != groupId) _renumber(old.groupId!);
+    try {
+      await _persist();
+    } catch (_) {
+      // The index is written whole or not at all. If it already lists the new files they are saved: keep them.
+      final VaultData? onDisk;
+      try {
+        onDisk = await storage.read(root!);
+      } catch (_) {
+        rethrow;
+      }
+      if (onDisk == null) rethrow;
+      if (onDisk.docs.any((d) => d.id == added.first.id)) {
+        notifyListeners();
+        unawaited(_reschedule());
+        return added;
+      }
+      data.docs.removeWhere(added.contains);
+      if (old != null) {
+        old
+          ..archivedAt = before.$1
+          ..archivedNote = before.$2
+          ..pinnedAt = before.$3
+          ..snoozedUntil = before.$4;
+      }
+      orders.forEach((d, order) => d.order = order);
+      await _takeBack(added);
+      rethrow;
+    }
     return added;
   });
+
+  Future<void> _takeBack(List<Doc> added) async {
+    for (final d in added) {
+      await storage.deleteFile(root!, d.path);
+      await storage.pruneEmptyParents(root!, d.path);
+    }
+  }
 
   Future<void> updateDetails(
     Doc d, {
@@ -562,11 +683,21 @@ class DocumentProvider extends ChangeNotifier {
   Future<void> deleteDoc(Doc d) => _exclusive(() => _remove({d}));
 
   /// Index first, then the files: a crash in between leaves a stray file, never a broken entry.
-  Future<void> _remove(Set<Doc> gone) async {
+  /// If the index can't be written nothing is deleted: the entries come back, and [undo] brings back the rest.
+  Future<void> _remove(Set<Doc> gone, {VoidCallback? undo}) async {
     final groups = {for (final d in gone) ?d.groupId};
+    final before = [for (final d in data.docs) (d, d.order)];
     data.docs.removeWhere(gone.contains);
     groups.forEach(_renumber);
-    await storage.write(root!, data);
+    try {
+      await storage.write(root!, data);
+    } catch (_) {
+      data.docs
+        ..clear()
+        ..addAll([for (final (d, order) in before) d..order = order]);
+      undo?.call();
+      rethrow;
+    }
     // Never a file that another entry still points at.
     final kept = {for (final d in data.docs) d.path};
     for (final d in gone) {
@@ -593,6 +724,7 @@ class DocumentProvider extends ChangeNotifier {
     for (var i = 0; i < docs.length; i++) {
       docs[i].order = i;
     }
+    notifyListeners(); // the rows stay where they were dropped while the files are renamed
     await save();
   }
 
@@ -604,11 +736,13 @@ class DocumentProvider extends ChangeNotifier {
   }
 
   Future<void> snooze(Doc d) async {
-    d.snoozedUntil = DateTime.now().add(const Duration(days: AppConstants.snoozeDays));
+    // Until the start of that day, so the 9:00 reminder and the list say the same.
+    d.snoozedUntil = DateUtils.addDaysToDate(DateTime.now(), AppConstants.snoozeDays);
     await save();
   }
 
   Future<void> restoreFromHistory(Doc d) async {
+    await commitDelete(); // its group may be waiting to be deleted with everything in it
     d
       ..archivedAt = null
       ..archivedNote = null;
@@ -680,7 +814,12 @@ class DocumentProvider extends ChangeNotifier {
     await _exclusive(() async {
       data.groups.add(g);
       _registerCategory(category);
-      await _persist();
+      try {
+        await _persist();
+      } catch (_) {
+        data.groups.remove(g);
+        rethrow;
+      }
     });
     return g;
   }
@@ -695,7 +834,15 @@ class DocumentProvider extends ChangeNotifier {
       if (!gone.contains(d)) d.groupId = null;
     }
     data.groups.remove(g);
-    await _remove(gone);
+    await _remove(
+      gone,
+      undo: () {
+        data.groups.add(g);
+        for (final d in members) {
+          d.groupId = g.id;
+        }
+      },
+    );
   });
 
   // ---------------------------------------------------------------- profiles
@@ -709,6 +856,7 @@ class DocumentProvider extends ChangeNotifier {
     pr.name = name;
     await _exclusive(() async {
       if (!data.profiles.contains(pr)) data.profiles.add(pr);
+      if (activeProfileId == pr.id && !isUnlocked(pr)) activeProfileId = null;
       await _persist();
     });
     return null;
@@ -722,10 +870,17 @@ class DocumentProvider extends ChangeNotifier {
     if (!isUnlocked(pr) && await auth.isSupported && !await unlockProfile(pr)) return false;
     await commitDelete();
     await _exclusive(() async {
-      data.groups.removeWhere((g) => g.profileId == pr.id);
+      final theirs = data.groups.where((g) => g.profileId == pr.id).toList();
+      data.groups.removeWhere(theirs.contains);
       data.profiles.remove(pr);
       if (activeProfileId == pr.id) activeProfileId = null;
-      await _remove(data.docs.where((d) => d.profileId == pr.id).toSet());
+      await _remove(
+        data.docs.where((d) => d.profileId == pr.id).toSet(),
+        undo: () {
+          data.groups.addAll(theirs);
+          data.profiles.add(pr);
+        },
+      );
     });
     return true;
   }
@@ -810,14 +965,26 @@ class DocumentProvider extends ChangeNotifier {
       return 'That folder already has a vault. Use "Restore" to open it.';
     }
     if (!await storage.ensureStorageAccess(target)) return 'Storage permission is needed for that folder.';
-    await Directory(target).create(recursive: true);
-    await storage.copyDir(root!, target);
-    // Switch only when every file arrived whole.
-    for (final d in data.docs) {
-      final from = File(absPath(d));
-      if (!await from.exists()) continue;
-      final to = File(storage.abs(target, d.path));
-      if (!await to.exists() || await to.length() != await from.length()) return 'Copy failed. Your vault is unchanged.';
+    final dir = Directory(target);
+    if (await dir.exists() && !await dir.list().isEmpty) {
+      return 'That folder already has a DocVault folder with files in it. Pick another folder.';
+    }
+    var whole = false;
+    try {
+      await dir.create(recursive: true);
+      await storage.copyDir(root!, target);
+      // Switch only when every file arrived whole.
+      for (final d in data.docs) {
+        final from = File(absPath(d));
+        if (!await from.exists()) continue;
+        final to = File(storage.abs(target, d.path));
+        if (!await to.exists() || await to.length() != await from.length()) {
+          return 'Copy failed. Your vault is unchanged.';
+        }
+      }
+      whole = true;
+    } finally {
+      if (!whole && await dir.exists()) await dir.delete(recursive: true); // it was empty before
     }
     await _setRoot(target);
     notifyListeners();
@@ -865,8 +1032,9 @@ class DocumentProvider extends ChangeNotifier {
   }
 
   Future<String> exportBackupZip() async {
+    await commitDelete();
     final stamp = DateTime.now().toIso8601String().substring(0, 10);
-    return files.zipFolder(root!, await files.tempPath('DocVault backup $stamp.zip'));
+    return _exclusive(() async => files.zipFolder(root!, await files.tempPath('DocVault backup $stamp.zip')));
   }
 
   Future<String> exportGroupPdf(Group g) async {
@@ -877,10 +1045,27 @@ class DocumentProvider extends ChangeNotifier {
     ], await files.tempPath('${StorageService.sanitize(g.name)}.pdf'));
   }
 
-  Future<String> exportGroupZip(Group g) async {
-    final docs = docsInGroup(g.id);
-    return files.zipFiles({
-      for (final d in docs) absPath(d): p.basename(d.path),
-    }, await files.tempPath('${StorageService.sanitize(g.name)}.zip'));
+  /// The files of a group with the name each one gets outside the vault. With folder sync off, two files from
+  /// different folders can have the same name, and one would replace the other.
+  Map<String, String> _outsideNames(Group g) {
+    final used = <String>{};
+    String unique(String name) {
+      final ext = p.extension(name), stem = p.basenameWithoutExtension(name);
+      for (var i = 1; ; i++) {
+        final n = i == 1 ? name : '$stem ($i)$ext';
+        if (used.add(n.toLowerCase())) return n;
+      }
+    }
+
+    return {for (final d in docsInGroup(g.id)) absPath(d): unique(p.basename(d.path))};
   }
+
+  Future<String> exportGroupZip(Group g) async =>
+      files.zipFiles(_outsideNames(g), await files.tempPath('${StorageService.sanitize(g.name)}.zip'));
+
+  /// Paths to share, with no two of the same name.
+  Future<List<String>> exportGroupFiles(Group g) async => [
+    for (final MapEntry(key: path, value: name) in _outsideNames(g).entries)
+      p.basename(path) == name ? path : (await File(path).copy(await files.tempPath(name))).path,
+  ];
 }

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
-import '../models/category.dart';
 import '../models/document.dart';
 import '../models/document_group.dart';
 import '../providers/document_provider.dart';
@@ -91,7 +90,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
           ActionTile(
             icon: LucideIcons.share2,
             label: 'Share',
-            onTap: docs.isEmpty ? null : () => v.files.share([for (final d in docs) v.absPath(d)], text: g.name),
+            onTap: docs.isEmpty ? null : () async => v.files.share(await v.exportGroupFiles(g), text: g.name),
           ),
         ]),
         Row(
@@ -180,7 +179,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
 
   Future<void> _exportPdf(DocumentProvider v, Group g) async {
     final path = await runBusy(context, () => v.exportGroupPdf(g));
-    if (path != null && mounted) await showToolResult(context, path, 'One PDF with every page in order');
+    if (path == null || !mounted) return;
+    final left = [for (final d in v.docsInGroup(g.id)) if (!d.isPdf && !d.isImage) d.name];
+    await showToolResult(
+      context,
+      path,
+      left.isEmpty ? 'One PDF with every page in order' : 'Not in this PDF, only PDFs and photos fit: ${left.join(', ')}',
+    );
   }
 
   Future<void> _downloadAll(DocumentProvider v, Group g) async {

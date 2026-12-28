@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../providers/document_provider.dart';
 import '../utils/constants.dart';
 import '../utils/theme.dart';
-import '../widgets/document_tile.dart';
 import '../widgets/ui.dart';
 import 'family_screen.dart';
 import 'profile_edit_screen.dart';

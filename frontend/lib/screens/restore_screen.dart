@@ -25,6 +25,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
   String? _path;
   VaultData? _found;
   int _size = 0;
+  int _missing = 0;
+  bool _older = false;
   bool _busy = false;
 
   @override
@@ -53,17 +55,30 @@ class _RestoreScreenState extends State<RestoreScreen> {
   }
 
   Future<bool> _use(String path, {bool quiet = false}) async {
-    final data = await vault.scan(path);
+    var data = await vault.scan(path);
+    if (data == null) {
+      // The folder above it was picked.
+      final inside = p.join(path, AppConstants.vaultFolderName);
+      data = await vault.scan(inside);
+      if (data != null) path = inside;
+    }
     if (data == null) {
       if (!quiet && mounted) toast(context, 'No ${AppConstants.manifestName} in that folder');
       return false;
     }
     final size = await vault.storage.folderSize(path);
+    var missing = 0;
+    for (final d in data.docs) {
+      if (!await File(vault.storage.abs(path, d.path)).exists()) missing++;
+    }
+    final older = await vault.onlyOlderCopy(path);
     if (!mounted) return false;
     setState(() {
       _path = path;
       _found = data;
       _size = size;
+      _missing = missing;
+      _older = older;
     });
     return true;
   }
@@ -191,6 +206,16 @@ class _RestoreScreenState extends State<RestoreScreen> {
                             '${plural(found.profiles.length, 'profile')} · ${plural(docs, 'document')} · ${fmtSize(_size)}',
                             style: TextStyle(fontSize: 14, color: context.colors.muted),
                           ),
+                          if (_older)
+                            Text(
+                              'Its index is damaged or missing, so this is how it was before the last change.',
+                              style: TextStyle(fontSize: 14, color: context.colors.accent),
+                            ),
+                          if (_missing > 0)
+                            Text(
+                              '${plural(_missing, 'file')} missing from this copy. Keep the original and copy it again.',
+                              style: TextStyle(fontSize: 14, color: context.colors.accent),
+                            ),
                           if (_path!.contains('/Android/data/'))
                             Text(
                               'This copy is inside the app and is removed if you uninstall it. '

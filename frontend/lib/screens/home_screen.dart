@@ -23,8 +23,10 @@ class HomeScreen extends StatelessWidget {
     final pinned = v.pinnedItems;
     final recent = v.recent;
     final active = v.activeProfile;
+    final locked = v.profiles.any((pr) => !v.isUnlocked(pr) && v.docCount(pr.id) > 0);
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, navClearance),
       children: [
         Row(
@@ -114,9 +116,14 @@ class HomeScreen extends StatelessWidget {
           if (recent.isEmpty)
             EmptyState(
               icon: LucideIcons.filePlus,
-              title: active == null ? 'Your vault is empty' : 'Nothing here yet',
-              body:
-                  'Take a photo or choose a file. DocVault keeps it sorted, reminds you before it expires and backs it up as a plain folder.',
+              title: active != null
+                  ? 'Nothing here yet'
+                  : locked
+                  ? 'Locked documents are hidden'
+                  : 'Your vault is empty',
+              body: active == null && locked
+                  ? 'Tap the name at the top and choose a person to unlock them.'
+                  : 'Take a photo or choose a file. DocVault keeps it sorted, reminds you before it expires and backs it up as a plain folder.',
               action: PillButton(
                 label: 'Add document',
                 icon: LucideIcons.plus,

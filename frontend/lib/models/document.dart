@@ -56,7 +56,7 @@ class Doc {
     final e = expiry;
     if (e == null) return null;
     final n = now ?? DateTime.now();
-    return DateTime(e.year, e.month, e.day).difference(DateTime(n.year, n.month, n.day)).inDays;
+    return DateTime.utc(e.year, e.month, e.day).difference(DateTime.utc(n.year, n.month, n.day)).inDays;
   }
 
   bool isExpired([DateTime? now]) => (daysLeft(now) ?? 1) < 0;

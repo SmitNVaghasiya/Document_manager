@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../models/category.dart';
@@ -89,6 +88,9 @@ class DocIcon extends StatelessWidget {
 
 /// The image decoded only [width] pixels wide, so a long list does not hold full photos in memory.
 ImageProvider thumbnail(File file, String docId, int width) => ResizeImage(_DocImage(file, docId), width: width);
+
+/// The whole image, for the viewer.
+ImageProvider docImage(File file, String docId) => _DocImage(file, docId);
 
 /// Cached by document as well as by path: a later document can get a deleted one's file name.
 class _DocImage extends FileImage {

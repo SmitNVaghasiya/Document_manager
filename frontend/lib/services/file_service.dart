@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:archive/archive_io.dart';
 import 'package:file_picker/file_picker.dart';
@@ -15,7 +16,7 @@ import 'package:uuid/uuid.dart';
 
 import 'storage_service.dart';
 
-const _imageExt = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'};
+const _imageExt = {'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic'};
 bool isImagePath(String path) => _imageExt.contains(p.extension(path).replaceFirst('.', '').toLowerCase());
 bool isPdfPath(String path) => p.extension(path).toLowerCase() == '.pdf';
 
@@ -31,6 +32,20 @@ Future<(Uint8List, int, int)?> _toJpeg(Uint8List bytes, {int maxSide = 2000, int
     }
     return (img.encodeJpg(im, quality: quality), im.width, im.height);
   });
+}
+
+Future<(Uint8List, int, int)?> _imageToJpeg(String path, {int maxSide = 2000, int quality = 85}) async {
+  final bytes = await File(path).readAsBytes();
+  final jpeg = await _toJpeg(bytes, maxSide: maxSide, quality: quality);
+  if (jpeg != null) return jpeg;
+  try {
+    // The image package can't read HEIC; the phone can.
+    final frame = await (await ui.instantiateImageCodec(bytes)).getNextFrame();
+    final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+    return await _toJpeg(png!.buffer.asUint8List(), maxSide: maxSide, quality: quality);
+  } catch (_) {
+    return null;
+  }
 }
 
 /// Pickers, PDF tools, sharing and export. Stateless.
@@ -50,6 +65,17 @@ class FileService {
 
   Future<XFile?> takePhoto() => _picker.pickImage(source: ImageSource.camera, imageQuality: 90, maxWidth: 2400);
 
+  /// The photo taken when Android closed the app behind the camera. Handed over once, and not always at the first ask:
+  /// image_picker stores it only after the restarted app is already running.
+  Future<List<XFile>> lostPhotos() async {
+    for (var i = 0; i < 10; i++) {
+      final lost = await _picker.retrieveLostData();
+      if (!lost.isEmpty) return lost.files ?? const [];
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    return const [];
+  }
+
   // The replacement returns a content:// address on Android; the vault is a real folder path.
   Future<String?> pickFolder(String title) =>
       FilePicker.getDirectoryPath(dialogTitle: title); // ignore: deprecated_member_use
@@ -60,6 +86,12 @@ class FileService {
   Future<void> clearTemp() async {
     final dir = await _tempRoot();
     if (await dir.exists()) await dir.delete(recursive: true);
+    // image_picker leaves every photo it took straight in the app's cache folder. (On a computer that folder is shared.)
+    if (canUseCamera && await dir.parent.exists()) {
+      await for (final f in dir.parent.list()) {
+        if (f is File && p.extension(f.path) == '.jpg') await f.delete();
+      }
+    }
     if (Platform.isAndroid || Platform.isIOS) await FilePicker.clearTemporaryFiles();
   }
 
@@ -100,7 +132,7 @@ class FileService {
         if (isPdfPath(path)) {
           doc = await PdfDocument.openFile(path);
         } else {
-          final jpeg = await _toJpeg(await File(path).readAsBytes());
+          final jpeg = await _imageToJpeg(path);
           if (jpeg == null) throw FormatException('Could not read image ${p.basename(path)}');
           final (bytes, w, h) = jpeg;
           // Fit to A4 width (595pt) keeping the aspect ratio.
@@ -149,7 +181,7 @@ class FileService {
 
   /// Smaller JPEG copy for sharing. Returns the new path.
   Future<String> compressImage(String path, {int quality = 70, int maxSide = 1600}) async {
-    final jpeg = await _toJpeg(await File(path).readAsBytes(), maxSide: maxSide, quality: quality);
+    final jpeg = await _imageToJpeg(path, maxSide: maxSide, quality: quality);
     if (jpeg == null) throw FormatException('Could not read image ${p.basename(path)}');
     final out = await tempPath('${p.basenameWithoutExtension(path)} (small).jpg');
     await File(out).writeAsBytes(jpeg.$1, flush: true);
@@ -196,7 +228,7 @@ class FileService {
   });
 
   Future<void> unzip(String zipPath, String outDir) => Isolate.run(() async {
-    await extractFileToDisk(zipPath, outDir);
+    await extractFileToDisk(zipPath, outDir, verify: true, throwOnError: false);
     final out = Directory(outDir);
     if (!await out.exists()) return;
     // DocVault never makes links, and one from a backup could lead a later delete anywhere on the phone.

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:intl/intl.dart';
 
 abstract final class AppConstants {
@@ -14,6 +15,7 @@ abstract final class AppConstants {
   static const prefLastBackup = 'last_backup';
   static const prefChecklistHidden = 'checklist_hidden';
   static const prefTheme = 'theme_mode';
+  static const prefDraft = 'upload_draft';
 
   static const relations = ['Parent', 'Spouse', 'Child', 'Sibling', 'Other'];
   static const remindOptions = {7: '1 week', 14: '2 weeks', 30: '1 month'};
@@ -46,6 +48,6 @@ String plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
 String initials(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
   if (parts.isEmpty) return '?';
-  if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-  return (parts.first[0] + parts.last[0]).toUpperCase();
+  if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+  return (parts.first.characters.first + parts.last.characters.first).toUpperCase();
 }
