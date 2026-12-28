@@ -13,6 +13,7 @@ import 'package:document_manager/widgets/document_tile.dart';
 import 'package:document_manager/widgets/ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
@@ -105,5 +106,34 @@ void main() {
       await enc.close();
     });
     await measure('after', (out) => FileService().zipFiles(files, out));
+  });
+
+  testWidgets('memory held by the pictures of 20 photos in a list', (tester) async {
+    final tmp = await tester.runAsync(() => Directory.systemTemp.createTemp('docvault_bench'));
+    addTearDown(() => tmp!.deleteSync(recursive: true));
+    final jpg = img.encodeJpg(img.Image(width: 2400, height: 3200));
+    final photos = [for (var i = 0; i < 20; i++) File(p.join(tmp!.path, '$i.jpg'))..writeAsBytesSync(jpg)];
+    await tester.pumpWidget(const SizedBox());
+    final context = tester.element(find.byType(SizedBox));
+    final cache = PaintingBinding.instance.imageCache;
+    final limit = cache.maximumSizeBytes;
+    cache.maximumSizeBytes = 1 << 30; // count everything, evict nothing
+    addTearDown(() => cache.maximumSizeBytes = limit);
+
+    Future<void> measure(String label, ImageProvider Function(int) provider) async {
+      cache
+        ..clear()
+        ..clearLiveImages();
+      final clock = Stopwatch()..start();
+      await tester.runAsync(() async {
+        for (var i = 0; i < photos.length; i++) {
+          await precacheImage(provider(i), context);
+        }
+      });
+      debugPrint('BENCH pictures $label: ${cache.currentSizeBytes ~/ 1024} KB decoded, ${clock.elapsedMilliseconds} ms');
+    }
+
+    await measure('full size', (i) => FileImage(photos[i]));
+    await measure('row size', (i) => thumbnail(photos[i], '$i', 132)); // 44 dp on a 3x screen
   });
 }

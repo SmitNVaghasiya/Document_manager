@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart' show XFile;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -46,6 +47,9 @@ class DocumentProvider extends ChangeNotifier {
   bool appLock = false;
   bool checklistHidden = false;
 
+  /// Light, dark, or whatever the phone is set to.
+  ThemeMode themeMode = ThemeMode.system;
+
   /// When a backup zip was last saved from this vault on this phone.
   DateTime? lastBackup;
 
@@ -63,6 +67,7 @@ class DocumentProvider extends ChangeNotifier {
     sort = SortOrder.values.asNameMap()[prefs.getString(AppConstants.prefSort)] ?? SortOrder.priority;
     appLock = prefs.getBool(AppConstants.prefAppLock) ?? false;
     checklistHidden = prefs.getBool(AppConstants.prefChecklistHidden) ?? false;
+    themeMode = ThemeMode.values.asNameMap()[prefs.getString(AppConstants.prefTheme)] ?? ThemeMode.system;
     lastBackup = DateTime.tryParse(prefs.getString(AppConstants.prefLastBackup) ?? '');
     try {
       await notifications.init();
@@ -764,6 +769,13 @@ class DocumentProvider extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(AppConstants.prefSort, s.name);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    themeMode = mode;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(AppConstants.prefTheme, mode.name);
   }
 
   Future<void> setKeepInSync(bool on) {

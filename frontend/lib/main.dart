@@ -16,14 +16,6 @@ import 'widgets/ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: AppColors.bg,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-  );
   // A tap whose save failed (storage full, permission taken away) must not look like it worked.
   PlatformDispatcher.instance.onError = (error, stack) {
     if (error is! FileSystemException) return false;
@@ -49,8 +41,20 @@ class DocVaultApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messenger,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: context.select<DocumentProvider, ThemeMode>((v) => v.themeMode),
       // Above the navigator so the lock covers every open page.
-      builder: (context, child) => LockGate(child: child!),
+      builder: (context, child) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: context.colors.bg,
+            systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          ),
+          child: LockGate(child: child!),
+        );
+      },
       home: const _Root(),
     );
   }
@@ -136,17 +140,17 @@ class _LockGateState extends State<LockGate> {
 
   Widget _lockScreen() {
     return Material(
-      color: AppColors.bg,
+      color: context.colors.bg,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             children: [
               const Spacer(),
-              const IconBadge(
+              IconBadge(
                 icon: LucideIcons.lock,
-                bg: AppColors.surface,
-                fg: AppColors.ink,
+                bg: context.colors.surface,
+                fg: context.colors.ink,
                 size: 80,
                 radius: 40,
                 iconSize: 34,
@@ -154,10 +158,10 @@ class _LockGateState extends State<LockGate> {
               const SizedBox(height: 20),
               const Text('DocVault is locked', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Use your fingerprint, face or phone PIN to open.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: AppColors.muted),
+                style: TextStyle(fontSize: 15, color: context.colors.muted),
               ),
               const Spacer(),
               PillButton(label: 'Unlock', icon: LucideIcons.fingerprint, onTap: _unlock),

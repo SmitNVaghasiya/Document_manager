@@ -7,6 +7,7 @@ import 'package:document_manager/providers/document_provider.dart';
 import 'package:document_manager/screens/document_view_screen.dart';
 import 'package:document_manager/screens/shell.dart';
 import 'package:document_manager/services/file_service.dart';
+import 'package:document_manager/widgets/document_tile.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,7 +61,16 @@ void main() {
       final x = i < 3 ? 260 : 60;
       img.fillRect(page, x1: x, y1: y, x2: i.isEven ? 540 : 460, y2: y + 18, color: img.ColorRgb8(205, 208, 211));
     }
-    final sample = File(p.join(tmp.path, 'sample.jpg'))..writeAsBytesSync(img.encodeJpg(page));
+    var pages = 0;
+    // The same page with a different coloured block each time, so the small pictures can be told apart.
+    XFile sample() {
+      const blocks = [(96, 130, 200), (200, 110, 90), (90, 160, 110), (190, 150, 60), (130, 100, 180)];
+      final (r, g, b) = blocks[pages % blocks.length];
+      final copy = img.Image.from(page);
+      img.fillRect(copy, x1: 60, y1: 60, x2: 540, y2: 250, color: img.ColorRgb8(r, g, b));
+      final file = File(p.join(tmp.path, 'sample${pages++}.jpg'))..writeAsBytesSync(img.encodeJpg(copy));
+      return XFile(file.path);
+    }
 
     Future<DocumentProvider> newVault(String folder) async {
       final v = DocumentProvider(files: _PhoneFiles());
@@ -89,7 +99,7 @@ void main() {
 
     Future<Doc> add(String name, String cat, String who, {int? days, String? group, Doc? replacing}) async =>
         (await family.addDocuments(
-          picked: [XFile(sample.path)],
+          picked: [sample()],
           combine: false,
           name: name,
           category: cat,
@@ -125,8 +135,10 @@ void main() {
 
   /// One picture session: app on a 360x800 dp phone, overflow errors listed instead of failing the run.
   void picture(String name, DocumentProvider Function() vault, Future<void> Function(WidgetTester) steps,
-      {double textScale = 1}) {
+      {double textScale = 1, bool dark = false}) {
     testWidgets(name, (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 3;
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -144,10 +156,23 @@ void main() {
       debugDisableShadows = false;
       try {
         shellTab.value = Tabs.home;
+        final shown = vault();
+        // Load the small row pictures first: a widget test does not read files while it draws.
+        if (shown.hasVault) {
+          await tester.pumpWidget(const SizedBox());
+          await tester.runAsync(() async {
+            for (final d in shown.data.docs.where((d) => d.isImage)) {
+              await precacheImage(
+                thumbnail(File(shown.absPath(d)), d.id, 132),
+                tester.element(find.byType(SizedBox)),
+              );
+            }
+          });
+        }
         await tester.pumpWidget(
           RepaintBoundary(
             key: boundary,
-            child: ChangeNotifierProvider.value(value: vault(), child: const DocVaultApp()),
+            child: ChangeNotifierProvider.value(value: shown, child: const DocVaultApp()),
           ),
         );
         await settle(tester);
@@ -194,43 +219,49 @@ void main() {
     await tap(tester, find.text(row));
   }
 
-  picture('01_welcome', () => DocumentProvider()..ready = true, (t) async {});
-  picture('02_home_new', () => starter, (t) async {});
-  picture('03_home', () => family, (t) async {});
-  picture('04_switcher', () => family, (t) => tap(t, find.text('Everyone')));
-  picture('05_library', () => family, (t) => tap(t, find.byTooltip('Library')));
-  picture('06_group', () => family, (t) => tap(t, find.text('College results')));
-  picture('07_document', () => family, openPassport);
-  picture('08_upload', () => family, (t) => tap(t, find.byTooltip('Add document')));
-  picture('09_reminders', () => family, (t) => tap(t, find.byTooltip('Reminders')));
-  picture('10_more', () => family, (t) => tap(t, find.byTooltip('More')));
-  picture('11_family', () => family, (t) => more(t, 'Family'));
-  picture('12_storage', () => family, (t) => more(t, 'Storage & folders'));
-  picture('13_restore', () => family, (t) => more(t, 'Restore on a new phone'));
-  picture('14_delete', () => family, (t) async {
-    await openPassport(t);
-    await t.drag(find.text('Added'), const Offset(0, -500));
-    await settle(t);
-    await tap(t, find.text('Delete'));
-  });
-  picture('15_home_large_text', () => family, (t) async {}, textScale: 2);
-  picture('16_document_large_text', () => family, openPassport, textScale: 2);
-  picture('17_upload_large_text', () => family, (t) => tap(t, find.byTooltip('Add document')), textScale: 2);
-  picture('18_more_large_text', () => family, (t) => tap(t, find.byTooltip('More')), textScale: 2);
-  picture('19_locked', () => family..appLock = true, (t) async {});
-  picture('20_upload_with_date', () => family..appLock = false, (t) async {
-    await openPassport(t);
-    await t.drag(find.text('Added'), const Offset(0, -500));
-    await settle(t);
-    await tap(t, find.text('Edit details'));
-  });
-  picture('21_getting_started_large_text', () => starter, (t) async {}, textScale: 2);
-  picture('22_deleted_with_undo', () => family, (t) async {
-    await openPassport(t);
-    await t.drag(find.text('Added'), const Offset(0, -500));
-    await settle(t);
-    await tap(t, find.text('Delete'));
-    await tap(t, find.widgetWithText(TextButton, 'Delete'));
-    addTearDown(family.undoDelete);
-  });
+  for (final dark in [false, true]) {
+    void shot(String name, DocumentProvider Function() vault, Future<void> Function(WidgetTester) steps,
+            {double textScale = 1}) =>
+        picture(dark ? 'dark_$name' : name, vault, steps, textScale: textScale, dark: dark);
+
+    shot('01_welcome', () => DocumentProvider()..ready = true, (t) async {});
+    shot('02_home_new', () => starter, (t) async {});
+    shot('03_home', () => family, (t) async {});
+    shot('04_switcher', () => family, (t) => tap(t, find.text('Everyone')));
+    shot('05_library', () => family, (t) => tap(t, find.byTooltip('Library')));
+    shot('06_group', () => family, (t) => tap(t, find.text('College results')));
+    shot('07_document', () => family, openPassport);
+    shot('08_upload', () => family, (t) => tap(t, find.byTooltip('Add document')));
+    shot('09_reminders', () => family, (t) => tap(t, find.byTooltip('Reminders')));
+    shot('10_more', () => family, (t) => tap(t, find.byTooltip('More')));
+    shot('11_family', () => family, (t) => more(t, 'Family'));
+    shot('12_storage', () => family, (t) => more(t, 'Storage & folders'));
+    shot('13_restore', () => family, (t) => more(t, 'Restore on a new phone'));
+    shot('14_delete', () => family, (t) async {
+      await openPassport(t);
+      await t.drag(find.text('Added'), const Offset(0, -500));
+      await settle(t);
+      await tap(t, find.text('Delete'));
+    });
+    shot('15_home_large_text', () => family, (t) async {}, textScale: 2);
+    shot('16_document_large_text', () => family, openPassport, textScale: 2);
+    shot('17_upload_large_text', () => family, (t) => tap(t, find.byTooltip('Add document')), textScale: 2);
+    shot('18_more_large_text', () => family, (t) => tap(t, find.byTooltip('More')), textScale: 2);
+    shot('19_locked', () => family..appLock = true, (t) async {});
+    shot('20_upload_with_date', () => family..appLock = false, (t) async {
+      await openPassport(t);
+      await t.drag(find.text('Added'), const Offset(0, -500));
+      await settle(t);
+      await tap(t, find.text('Edit details'));
+    });
+    shot('21_getting_started_large_text', () => starter, (t) async {}, textScale: 2);
+    shot('22_deleted_with_undo', () => family, (t) async {
+      await openPassport(t);
+      await t.drag(find.text('Added'), const Offset(0, -500));
+      await settle(t);
+      await tap(t, find.text('Delete'));
+      await tap(t, find.widgetWithText(TextButton, 'Delete'));
+      addTearDown(family.undoDelete);
+    });
+  }
 }

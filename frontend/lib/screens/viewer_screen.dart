@@ -23,7 +23,7 @@ class ViewerScreen extends StatelessWidget {
     final files = context.read<DocumentProvider>().files;
     Widget body;
     if (isPdfPath(path)) {
-      body = PdfViewer.file(path, params: const PdfViewerParams(backgroundColor: AppColors.preview));
+      body = PdfViewer.file(path, params: PdfViewerParams(backgroundColor: context.colors.preview));
     } else if (isImagePath(path)) {
       body = InteractiveViewer(maxScale: 6, child: Center(child: Image.file(File(path))));
     } else {
@@ -42,10 +42,10 @@ class ViewerScreen extends StatelessWidget {
     return ProfileGuard(
       profileId: profileId,
       child: Scaffold(
-      backgroundColor: AppColors.preview,
+      backgroundColor: context.colors.preview,
       appBar: AppBar(
-        backgroundColor: AppColors.ink,
-        foregroundColor: Colors.white,
+        backgroundColor: context.colors.strong,
+        foregroundColor: context.colors.onStrong,
         title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
         actions: [
           IconButton(

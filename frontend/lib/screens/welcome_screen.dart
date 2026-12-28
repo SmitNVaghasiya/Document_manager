@@ -79,8 +79,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     padding: const EdgeInsets.only(right: 8),
                     child: IconBadge(
                       icon: CategoryStyle.of(c).icon,
-                      bg: CategoryStyle.of(c).bg,
-                      fg: CategoryStyle.of(c).fg,
+                      bg: context.colors.category(c).$1,
+                      fg: context.colors.category(c).$2,
                       size: 52,
                       radius: 18,
                     ),
@@ -90,15 +90,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             const SizedBox(height: 24),
             const Text('DocVault', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, letterSpacing: -0.8)),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               "Every family document in one place: sorted by person, reminded before it expires, and saved as a normal folder you can back up.",
-              style: TextStyle(fontSize: 16, color: AppColors.muted, height: 1.45),
+              style: TextStyle(fontSize: 16, color: context.colors.muted, height: 1.45),
             ),
             if (error != null) ...[
               const SizedBox(height: 16),
               NoteRow(
                 icon: LucideIcons.circleAlert,
-                color: AppColors.warnBg,
+                color: context.colors.warnBg,
                 child: Text(error, style: const TextStyle(fontSize: 14, height: 1.4)),
               ),
             ],
@@ -106,9 +106,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               const SizedBox(height: 16),
               PillButton(label: 'Open the last saved copy', busy: _busy, onTap: _recover),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'It may miss your very last change. The damaged index is kept in the folder.',
-                style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
+                style: TextStyle(fontSize: 14, color: context.colors.muted, height: 1.4),
               ),
             ],
             const SizedBox(height: 24),
@@ -167,12 +167,12 @@ class _Choice extends StatelessWidget {
         onTap: onTap,
         radius: 22,
         padding: const EdgeInsets.all(14),
-        border: BorderSide(color: selected ? AppColors.ink : Colors.transparent, width: 2),
+        border: BorderSide(color: selected ? context.colors.ink : Colors.transparent, width: 2),
         child: Row(
           children: [
             Icon(
               selected ? LucideIcons.circleCheck : LucideIcons.circle,
-              color: selected ? AppColors.ink : AppColors.dashed,
+              color: selected ? context.colors.ink : context.colors.dashed,
             ),
             const SizedBox(width: 12),
             Expanded(

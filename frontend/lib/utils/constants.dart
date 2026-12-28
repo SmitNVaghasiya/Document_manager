@@ -13,6 +13,7 @@ abstract final class AppConstants {
   static const prefAppLock = 'app_lock';
   static const prefLastBackup = 'last_backup';
   static const prefChecklistHidden = 'checklist_hidden';
+  static const prefTheme = 'theme_mode';
 
   static const relations = ['Parent', 'Spouse', 'Child', 'Sibling', 'Other'];
   static const remindOptions = {7: '1 week', 14: '2 weeks', 30: '1 month'};

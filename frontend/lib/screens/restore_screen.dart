@@ -148,14 +148,14 @@ class _RestoreScreenState extends State<RestoreScreen> {
         ],
       ),
       children: [
-        const Text('New phone setup', style: TextStyle(fontSize: 14, color: AppColors.muted)),
+        Text('New phone setup', style: TextStyle(fontSize: 14, color: context.colors.muted)),
         const Text(
           'Restore your vault',
           style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5),
         ),
-        const Text(
+        Text(
           'Copy your DocVault folder to this phone, then point the app at it. A backup zip works too.',
-          style: TextStyle(fontSize: 15, color: AppColors.muted, height: 1.45),
+          style: TextStyle(fontSize: 15, color: context.colors.muted, height: 1.45),
         ),
         Tile(
           radius: 24,
@@ -164,8 +164,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
             children: [
               IconBadge(
                 icon: found == null ? LucideIcons.folderSearch : LucideIcons.folderCheck,
-                bg: found == null ? AppColors.line : AppColors.okBg,
-                fg: found == null ? AppColors.muted2 : AppColors.ok,
+                bg: found == null ? context.colors.line : context.colors.okBg,
+                fg: found == null ? context.colors.muted2 : context.colors.ok,
                 size: 56,
                 radius: 18,
                 iconSize: 26,
@@ -185,17 +185,17 @@ class _RestoreScreenState extends State<RestoreScreen> {
                           const SizedBox(height: 2),
                           Text(
                             vault.storage.displayPath(_path!),
-                            style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                            style: TextStyle(fontSize: 14, color: context.colors.muted),
                           ),
                           Text(
                             '${plural(found.profiles.length, 'profile')} · ${plural(docs, 'document')} · ${fmtSize(_size)}',
-                            style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                            style: TextStyle(fontSize: 14, color: context.colors.muted),
                           ),
                           if (_path!.contains('/Android/data/'))
-                            const Text(
+                            Text(
                               'This copy is inside the app and is removed if you uninstall it. '
                               'After restoring, move it in Storage & folders.',
-                              style: TextStyle(fontSize: 14, color: AppColors.accent),
+                              style: TextStyle(fontSize: 14, color: context.colors.accent),
                             ),
                         ],
                       ),
@@ -215,9 +215,9 @@ class _RestoreScreenState extends State<RestoreScreen> {
         ])
           _Item(icon: icon, text: text),
         const _Item(icon: LucideIcons.lock, text: 'Locks: set again on this phone', warn: true),
-        const Text(
+        Text(
           "Locks use this phone's fingerprint or PIN, so they can't travel with the folder.",
-          style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.45),
+          style: TextStyle(fontSize: 14, color: context.colors.muted, height: 1.45),
         ),
       ],
     );
@@ -237,12 +237,12 @@ class _Item extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: warn ? AppColors.warnBg : AppColors.surface,
+        color: warn ? context.colors.warnBg : context.colors.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: warn ? AppColors.accent : AppColors.ok),
+          Icon(icon, size: 20, color: warn ? context.colors.accent : context.colors.ok),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 15))),
         ],

@@ -49,30 +49,35 @@ class StorageScreen extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(24)),
+          decoration: BoxDecoration(color: context.colors.strong, borderRadius: BorderRadius.circular(24)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Your vault folder', style: TextStyle(fontSize: 13, color: AppColors.onDarkMuted)),
+              Text('Your vault folder', style: TextStyle(fontSize: 13, color: context.colors.onStrongMuted)),
               const SizedBox(height: 2),
               Text(
                 v.storage.displayPath(v.root!),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.colors.onStrong),
               ),
               const SizedBox(height: 2),
               FutureBuilder<int>(
                 future: v.storage.folderSize(v.root!),
                 builder: (_, snap) => Text(
                   '${plural(docs, 'document')}${snap.hasData ? ' · ${fmtSize(snap.data!)}' : ''}',
-                  style: const TextStyle(fontSize: 13, color: AppColors.onDarkMuted),
+                  style: TextStyle(fontSize: 13, color: context.colors.onStrongMuted),
                 ),
               ),
               Text(
                 v.lastBackup == null ? 'No backup saved yet' : 'Last backup ${fmtDate(v.lastBackup!)}',
-                style: const TextStyle(fontSize: 13, color: AppColors.onDarkMuted),
+                style: TextStyle(fontSize: 13, color: context.colors.onStrongMuted),
               ),
               const SizedBox(height: 12),
-              PillButton(label: 'Change folder', dark: false, height: 48, onTap: () => _changeFolder(context, v)),
+              PillButton(
+                label: 'Change folder',
+                dark: Theme.of(context).brightness == Brightness.dark, // stands out on the dark card either way
+                height: 48,
+                onTap: () => _changeFolder(context, v),
+              ),
             ],
           ),
         ),
@@ -102,9 +107,9 @@ class StorageScreen extends StatelessWidget {
             ],
           ),
         ),
-        const Text(
+        Text(
           'Your vault is a normal folder. Copy it to a new phone or computer and open it with "Restore on a new phone".',
-          style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
+          style: TextStyle(fontSize: 13, color: context.colors.muted, height: 1.5),
         ),
       ],
     );
@@ -167,7 +172,7 @@ class _Tree extends StatelessWidget {
                 padding: EdgeInsets.only(left: depth * 20.0),
                 child: Row(
                   children: [
-                    Icon(icon, size: 18, color: depth == 0 ? AppColors.ink : AppColors.muted2),
+                    Icon(icon, size: 18, color: depth == 0 ? context.colors.ink : context.colors.muted2),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -177,7 +182,7 @@ class _Tree extends StatelessWidget {
                         style: TextStyle(fontSize: 15, fontWeight: depth == 0 ? FontWeight.w600 : FontWeight.w400),
                       ),
                     ),
-                    if (trailing != null) Text(trailing, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                    if (trailing != null) Text(trailing, style: TextStyle(fontSize: 13, color: context.colors.muted)),
                   ],
                 ),
               ),
@@ -187,18 +192,18 @@ class _Tree extends StatelessWidget {
               padding: const EdgeInsets.only(left: 20, bottom: 4),
               child: Text(
                 '… and ${rows.length - maxRows} more folders',
-                style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                style: TextStyle(fontSize: 13, color: context.colors.muted),
               ),
             ),
-          const Divider(color: AppColors.line, height: 9),
-          const SizedBox(
+          Divider(color: context.colors.line, height: 9),
+          SizedBox(
             height: 36,
             child: Row(
               children: [
-                Icon(LucideIcons.fileJson, size: 18, color: AppColors.muted2),
+                Icon(LucideIcons.fileJson, size: 18, color: context.colors.muted2),
                 SizedBox(width: 10),
                 Expanded(child: Text(AppConstants.manifestName, style: TextStyle(fontSize: 15))),
-                Text('pins, order, dates', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                Text('pins, order, dates', style: TextStyle(fontSize: 13, color: context.colors.muted)),
               ],
             ),
           ),

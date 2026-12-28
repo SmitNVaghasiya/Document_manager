@@ -26,26 +26,30 @@ class PinnedCard extends StatelessWidget {
     final vault = context.read<DocumentProvider>();
     final String title;
     final String sub;
+    final String category;
     final CategoryStyle style;
     final VoidCallback onTap;
     if (item case final Group g) {
       title = g.name;
       sub = '${g.category} · ${plural(vault.docsInGroup(g.id).length, 'file')}';
-      style = CategoryStyle.of(g.category);
+      category = g.category;
+      style = CategoryStyle.of(category);
       onTap = () => openGroup(context, g);
     } else {
       final d = item as Doc;
       title = d.name;
       sub = '${d.category} · ${d.ext.toUpperCase()}';
-      style = CategoryStyle.of(d.category);
+      category = d.category;
+      style = CategoryStyle.of(category);
       onTap = () => openDoc(context, d);
     }
-    final fg = dark ? Colors.white : AppColors.ink;
+    final fg = dark ? context.colors.onStrong : context.colors.ink;
+    final (badgeBg, badgeFg) = context.colors.category(category);
     return SizedBox(
       width: 220,
       child: Tile(
         onTap: onTap,
-        color: dark ? AppColors.ink : AppColors.surface,
+        color: dark ? context.colors.strong : context.colors.surface,
         radius: 28,
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -55,7 +59,7 @@ class PinnedCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconBadge(icon: style.icon, bg: style.bg, fg: style.fg, radius: 16),
+                IconBadge(icon: style.icon, bg: badgeBg, fg: badgeFg, radius: 16),
                 const Spacer(),
                 Semantics(
                   label: 'Pinned',
@@ -77,7 +81,7 @@ class PinnedCard extends StatelessWidget {
                   sub,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, color: dark ? AppColors.onDarkMuted : AppColors.muted),
+                  style: TextStyle(fontSize: 13, color: dark ? context.colors.onStrongMuted : context.colors.muted),
                 ),
               ],
             ),
@@ -96,14 +100,14 @@ class GroupRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vault = context.read<DocumentProvider>();
-    final style = CategoryStyle.of(group.category);
+    final (badgeBg, badgeFg) = context.colors.category(group.category);
     final owner = vault.profileById(group.profileId);
     final n = vault.docsInGroup(group.id).length;
     return Tile(
       onTap: () => openGroup(context, group),
       child: Row(
         children: [
-          IconBadge(icon: LucideIcons.folder, bg: style.bg, fg: style.fg),
+          IconBadge(icon: LucideIcons.folder, bg: badgeBg, fg: badgeFg),
           const SizedBox(width: 12),
           Expanded(
             child: TwoLine(
@@ -114,7 +118,7 @@ class GroupRow extends StatelessWidget {
           ),
           if (group.pinned) const Padding(padding: EdgeInsets.only(left: 8), child: Icon(Icons.favorite, size: 18)),
           const SizedBox(width: 4),
-          chevron,
+          const Chevron(),
         ],
       ),
     );

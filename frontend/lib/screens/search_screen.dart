@@ -18,10 +18,10 @@ class DocSearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SearchAnchor(
-      viewBackgroundColor: AppColors.bg,
+      viewBackgroundColor: context.colors.bg,
       viewHintText: 'Search name, category or person',
       viewElevation: 0,
-      headerTextStyle: const TextStyle(fontSize: 16, color: AppColors.ink),
+      headerTextStyle: TextStyle(fontSize: 16, color: context.colors.ink),
       builder: (context, controller) => SearchBar(
         hintText: 'Search documents',
         onTap: controller.openView,
@@ -29,10 +29,10 @@ class DocSearchBar extends StatelessWidget {
         leading: const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.search, size: 22)),
         trailing: [?trailing],
         elevation: const WidgetStatePropertyAll(0),
-        backgroundColor: const WidgetStatePropertyAll(AppColors.surface),
+        backgroundColor: WidgetStatePropertyAll(context.colors.surface),
         constraints: const BoxConstraints(minHeight: 56),
         padding: const WidgetStatePropertyAll(EdgeInsets.only(left: 14, right: 6)),
-        hintStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 16, color: AppColors.muted)),
+        hintStyle: WidgetStatePropertyAll(TextStyle(fontSize: 16, color: context.colors.muted)),
         shape: const WidgetStatePropertyAll(StadiumBorder()),
       ),
       suggestionsBuilder: (context, controller) {

@@ -103,7 +103,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
             ),
             Text(
               _unlocked ? 'Drag to renumber' : 'Your numbering',
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              style: TextStyle(fontSize: 13, color: context.colors.muted),
             ),
           ],
         ),
@@ -130,9 +130,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                 category: g.category,
                 trailing: ReorderableDragStartListener(
                   index: i,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(8),
-                    child: Icon(LucideIcons.gripVertical, color: AppColors.muted),
+                    child: Icon(LucideIcons.gripVertical, color: context.colors.muted),
                   ),
                 ),
               ),
@@ -141,7 +141,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         else
           Gapped([
             for (var i = 0; i < docs.length; i++)
-              _NumberedRow(index: i, doc: docs[i], category: g.category, trailing: chevron),
+              _NumberedRow(index: i, doc: docs[i], category: g.category, trailing: const Chevron()),
           ]),
         if (_unlocked)
           Row(
@@ -227,7 +227,7 @@ class _NumberedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = CategoryStyle.of(category);
+    final (badgeBg, badgeFg) = context.colors.category(category);
     return Tile(
       onTap: () => openDoc(context, doc),
       padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
@@ -237,10 +237,10 @@ class _NumberedRow extends StatelessWidget {
             width: 40,
             height: 40,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: style.bg, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(14)),
             child: Text(
               '${index + 1}',
-              style: TextStyle(color: style.fg, fontSize: 15, fontWeight: FontWeight.w700),
+              style: TextStyle(color: badgeFg, fontSize: 15, fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(width: 12),

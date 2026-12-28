@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
-import '../models/category.dart';
 import '../models/document.dart';
 import '../providers/document_provider.dart';
 import '../utils/constants.dart';
@@ -135,7 +134,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Each person can have their own reminder window.', style: TextStyle(color: AppColors.muted)),
+            Text('Each person can have their own reminder window.', style: TextStyle(color: context.colors.muted)),
             const SizedBox(height: 16),
             for (final pr in vv.profiles) ...[
               Row(
@@ -183,22 +182,21 @@ class _ExpiredCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = context.read<DocumentProvider>();
-    final style = CategoryStyle.of(doc.category);
     return Tile(
       radius: 24,
       padding: const EdgeInsets.all(16),
-      border: const BorderSide(color: AppColors.dangerBorder, width: 1.5),
+      border: BorderSide(color: context.colors.dangerBorder, width: 1.5),
       onTap: () => openDoc(context, doc),
       child: Column(
         children: [
           Row(
             children: [
-              IconBadge(icon: style.icon, bg: style.bg, fg: style.fg),
+              DocIcon(doc),
               const SizedBox(width: 12),
               Expanded(
                 child: TwoLine(title: doc.name, subtitle: '${v.ownerLabel(doc)} · expired ${fmtDate(doc.expiry!)}'),
               ),
-              ?expiryPill(v, doc, height: 26),
+              ?expiryPill(context, v, doc, height: 26),
             ],
           ),
           const SizedBox(height: 14),

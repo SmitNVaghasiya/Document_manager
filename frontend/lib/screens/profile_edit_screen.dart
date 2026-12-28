@@ -113,7 +113,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             CircleBtn(
               icon: LucideIcons.trash2,
               label: 'Remove profile',
-              fg: AppColors.danger,
+              fg: context.colors.danger,
               size: 60,
               onTap: _delete,
             ),
@@ -137,7 +137,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   Wrap(
                     spacing: 6,
                     children: [
-                      for (var i = 0; i < profilePalette.length; i++)
+                      for (var i = 0; i < context.colors.avatars.length; i++)
                         Semantics(
                           button: true,
                           selected: i == _color,
@@ -148,9 +148,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color: profilePalette[i].$1,
+                                // The pale tint in light, the bright one in dark, so the four can be told apart.
+                                color: Theme.of(context).brightness == Brightness.light
+                                    ? context.colors.avatars[i].$1
+                                    : context.colors.avatars[i].$2,
                                 shape: BoxShape.circle,
-                                border: i == _color ? Border.all(color: AppColors.ink, width: 3) : null,
+                                border: i == _color ? Border.all(color: context.colors.ink, width: 3) : null,
                               ),
                             ),
                           ),
@@ -217,7 +220,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           child: TwoLine(
             title: '${AppConstants.vaultFolderName} / $folder /',
             subtitle: 'Saved in folder',
-            subtitleColor: AppColors.muted2,
+            subtitleColor: context.colors.muted2,
           ),
         ),
       ],

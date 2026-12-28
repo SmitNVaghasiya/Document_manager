@@ -42,7 +42,7 @@ class HomeScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('Hello, ${v.me.name}', style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                        Text('Hello, ${v.me.name}', style: TextStyle(fontSize: 13, color: context.colors.muted)),
                         const SizedBox(height: 2),
                         Row(
                           children: [
@@ -66,11 +66,11 @@ class HomeScreen extends StatelessWidget {
             IconButton(
               tooltip: 'Profile and settings',
               onPressed: () => shellTab.value = Tabs.more,
-              style: IconButton.styleFrom(backgroundColor: AppColors.ink, fixedSize: const Size.square(52)),
+              style: IconButton.styleFrom(backgroundColor: context.colors.ink, fixedSize: const Size.square(52)),
               icon: Text(
                 initials(v.me.name),
                 textScaler: TextScaler.noScaling,
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(color: context.colors.onInk, fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -80,7 +80,7 @@ class HomeScreen extends StatelessWidget {
           trailing: CircleBtn(
             icon: LucideIcons.slidersHorizontal,
             label: 'Filter and sort',
-            bg: AppColors.bg,
+            bg: context.colors.bg,
             size: 44,
             iconSize: 20,
             onTap: () => showSortSheet(context),
@@ -148,16 +148,26 @@ class _ExpiryBanner extends StatelessWidget {
         ? '${plural(expired.length, 'document')} expired'
         : '${v.attentionCount} documents need attention';
     return Tile(
-      color: AppColors.warnBg,
+      color: context.colors.warnBg,
       radius: 22,
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       onTap: () => shellTab.value = Tabs.reminders,
       child: Row(
         children: [
-          const IconBadge(icon: LucideIcons.clock, bg: AppColors.surface, fg: AppColors.accent, size: 40, radius: 20),
+          IconBadge(
+            icon: LucideIcons.clock,
+            bg: context.colors.surface,
+            fg: context.colors.accent,
+            size: 40,
+            radius: 20,
+          ),
           const SizedBox(width: 12),
           Expanded(
-            child: TwoLine(title: title, subtitle: '$whose · ${expiryText(first)}', subtitleColor: AppColors.accent),
+            child: TwoLine(
+              title: title,
+              subtitle: '$whose · ${expiryText(first)}',
+              subtitleColor: context.colors.accent,
+            ),
           ),
           CircleBtn(
             icon: LucideIcons.x,
@@ -191,10 +201,10 @@ Future<void> showProfileSwitcher(BuildContext context) {
             label: 'Everyone',
             selected: v.activeProfileId == null,
             trailingText: '$total',
-            leading: const IconBadge(
+            leading: IconBadge(
               icon: LucideIcons.users,
-              bg: AppColors.line,
-              fg: AppColors.ink,
+              bg: context.colors.line,
+              fg: context.colors.ink,
               size: 40,
               radius: 20,
             ),

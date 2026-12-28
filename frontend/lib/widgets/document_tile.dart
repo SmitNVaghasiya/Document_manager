@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -23,35 +25,82 @@ class DocRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vault = context.read<DocumentProvider>();
-    final style = CategoryStyle.of(doc.category);
     final sub =
         subtitle ??
         '${doc.category} · ${vault.ownerLabel(doc)} · ${doc.expiry != null ? 'Expires ${fmtDate(doc.expiry!)}' : 'Added ${fmtDate(doc.addedAt)}'}';
     return Tile(
-      color: muted ? AppColors.line : AppColors.surface,
+      color: muted ? context.colors.line : context.colors.surface,
       onTap: onTap ?? () => openDoc(context, doc),
       child: Row(
         children: [
-          IconBadge(
-            icon: style.icon,
-            bg: muted ? AppColors.surface : style.bg,
-            fg: muted ? AppColors.muted2 : style.fg,
-          ),
+          DocIcon(doc, muted: muted),
           const SizedBox(width: 12),
           Expanded(
             child: TwoLine(
               title: doc.name,
               subtitle: sub,
               titleSize: 16,
-              subtitleColor: muted ? AppColors.muted2 : AppColors.muted,
+              subtitleColor: muted ? context.colors.muted2 : context.colors.muted,
             ),
           ),
-          if (doc.pinned && trailing == null) const Icon(Icons.favorite, size: 18, color: AppColors.ink),
+          if (doc.pinned && trailing == null) Icon(Icons.favorite, size: 18, color: context.colors.ink),
           ?trailing,
         ],
       ),
     );
   }
+}
+
+/// The picture at the start of a row: a small copy of an image document, otherwise the category icon.
+/// Nothing is written to disk: the small copy only lives in Flutter's memory cache.
+/// A locked person's documents never get one, unlocked or not.
+class DocIcon extends StatelessWidget {
+  const DocIcon(this.doc, {super.key, this.muted = false});
+
+  final Doc doc;
+  final bool muted;
+
+  static const size = 44.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final vault = context.read<DocumentProvider>();
+    final (bg, fg) = context.colors.category(doc.category);
+    final icon = IconBadge(
+      icon: CategoryStyle.of(doc.category).icon,
+      bg: muted ? context.colors.surface : bg,
+      fg: muted ? context.colors.muted2 : fg,
+    );
+    if (!doc.isImage || (vault.profileById(doc.profileId)?.locked ?? false)) return icon;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image(
+        image: thumbnail(File(vault.absPath(doc)), doc.id, (size * MediaQuery.devicePixelRatioOf(context)).round()),
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+        frameBuilder: (_, image, frame, loadedAtOnce) => frame == null && !loadedAtOnce ? icon : image,
+        errorBuilder: (_, _, _) => icon, // missing or unreadable file
+      ),
+    );
+  }
+}
+
+/// The image decoded only [width] pixels wide, so a long list does not hold full photos in memory.
+ImageProvider thumbnail(File file, String docId, int width) => ResizeImage(_DocImage(file, docId), width: width);
+
+/// Cached by document as well as by path: a later document can get a deleted one's file name.
+class _DocImage extends FileImage {
+  const _DocImage(super.file, this.docId);
+
+  final String docId;
+
+  @override
+  bool operator ==(Object other) => other is _DocImage && other.docId == docId && super == other;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, docId);
 }
 
 /// Days-left counter shown on reminder rows.
@@ -67,9 +116,9 @@ class DaysLeft extends StatelessWidget {
       children: [
         Text(
           '$days',
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.accent),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: context.colors.accent),
         ),
-        Text(days == 1 ? 'day left' : 'days left', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+        Text(days == 1 ? 'day left' : 'days left', style: TextStyle(fontSize: 12, color: context.colors.muted)),
       ],
     );
   }
@@ -86,24 +135,23 @@ String expiryText(Doc d) {
 
 /// Coloured pill for a document's expiry (null when nothing to show).
 /// [withName] gives the compact "Passport · 18 days left" form.
-Widget? expiryPill(DocumentProvider v, Doc d, {double height = 30, bool withName = false}) {
+Widget? expiryPill(BuildContext context, DocumentProvider v, Doc d, {double height = 30, bool withName = false}) {
   final left = d.daysLeft() ?? 0;
   return switch (v.expiryState(d)) {
     ExpiryState.expired => StatusPill(
       withName ? '${d.name} expired' : 'Expired',
-      bg: AppColors.dangerBg,
-      fg: AppColors.danger,
+      bg: context.colors.dangerBg,
+      fg: context.colors.danger,
       height: height,
     ),
     ExpiryState.soon => StatusPill(
       withName ? '${d.name} · ${expiryText(d)}' : (left == 0 ? 'Expires today' : 'Expires in ${plural(left, 'day')}'),
       height: height,
     ),
-    ExpiryState.valid => withName ? null : StatusPill('Valid', bg: AppColors.okBg, fg: AppColors.ok, height: height),
+    ExpiryState.valid =>
+      withName ? null : StatusPill('Valid', bg: context.colors.okBg, fg: context.colors.ok, height: height),
     ExpiryState.none => null,
   };
 }
 
 void openDoc(BuildContext context, Doc doc) => go(context, DocumentViewScreen(docId: doc.id));
-
-const chevron = Icon(LucideIcons.chevronRight, size: 20, color: AppColors.muted);

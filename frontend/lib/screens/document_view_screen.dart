@@ -35,7 +35,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
     final group = v.groupById(d.groupId);
     final guarded = (group != null || d.locked) && !_unlocked && !d.isArchived;
     final path = v.absPath(d);
-    final style = CategoryStyle.of(d.category);
+    final (badgeBg, badgeFg) = context.colors.category(d.category);
     // At large text sizes the expiry pill would squeeze the name into a column of letters.
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
 
@@ -85,16 +85,16 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
             right: 20,
             child: StatusPill(
               d.isPdf ? 'Page 1 of ${d.pages}' : d.ext.toUpperCase(),
-              bg: AppColors.ink,
-              fg: Colors.white,
+              bg: context.colors.strong,
+              fg: context.colors.onStrong,
               height: 28,
             ),
           ),
           Positioned.fill(
             top: 340,
             child: DecoratedBox(
-              decoration: const BoxDecoration(
-                color: AppColors.bg,
+              decoration: BoxDecoration(
+                color: context.colors.bg,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
               ),
               child: ListView(
@@ -116,16 +116,17 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                               spacing: 6,
                               runSpacing: 6,
                               children: [
-                                StatusPill(d.category, bg: style.bg, fg: style.fg),
-                                StatusPill(v.ownerLabel(d), bg: AppColors.surface, fg: AppColors.ink),
-                                if (group != null) StatusPill(group.name, bg: AppColors.surface, fg: AppColors.muted2),
-                                if (largeText) ?expiryPill(v, d),
+                                StatusPill(d.category, bg: badgeBg, fg: badgeFg),
+                                StatusPill(v.ownerLabel(d), bg: context.colors.surface, fg: context.colors.ink),
+                                if (group != null)
+                                  StatusPill(group.name, bg: context.colors.surface, fg: context.colors.muted2),
+                                if (largeText) ?expiryPill(context, v, d),
                               ],
                             ),
                           ],
                         ),
                       ),
-                      if (!largeText) ...[const SizedBox(width: 8), ?expiryPill(v, d)],
+                      if (!largeText) ...[const SizedBox(width: 8), ?expiryPill(context, v, d)],
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -135,7 +136,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                       child: TwoLine(
                         title: 'In history since ${fmtDate(d.archivedAt!)}',
                         subtitle: d.archivedNote ?? 'Kept for your records',
-                        subtitleColor: AppColors.muted2,
+                        subtitleColor: context.colors.muted2,
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -212,9 +213,9 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                   if (!d.isArchived) ...[
                     if (d.expiry != null) ...[
                       const SizedBox(height: 18),
-                      const Text(
+                      Text(
                         'Replacing with a renewed copy moves this version to History and clears the warning.',
-                        style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.5),
+                        style: TextStyle(fontSize: 13, color: context.colors.muted, height: 1.5),
                       ),
                     ],
                     const SizedBox(height: 18),
@@ -357,11 +358,11 @@ class _Info extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          Text(label, style: TextStyle(fontSize: 13, color: context.colors.muted)),
           const SizedBox(height: 2),
           Text(
             value,
@@ -393,23 +394,28 @@ class _Preview extends StatelessWidget {
       page = PdfDocumentViewBuilder.file(
         path,
         builder: (context, pdf) => pdf == null
-            ? const Center(child: CircularProgressIndicator(color: AppColors.line))
-            : PdfPageView(document: pdf, pageNumber: 1, alignment: Alignment.topCenter, backgroundColor: Colors.white),
+            ? Center(child: CircularProgressIndicator(color: context.colors.onStrongMuted))
+            : PdfPageView(
+                 document: pdf,
+                 pageNumber: 1,
+                 alignment: Alignment.topCenter,
+                 backgroundColor: context.colors.paper,
+               ),
       );
     } else {
-      page = Center(child: Icon(CategoryStyle.of(doc.category).icon, size: 64, color: AppColors.muted));
+      page = Center(child: Icon(CategoryStyle.of(doc.category).icon, size: 64, color: context.colors.onPaper));
     }
     return Semantics(
       label: 'Preview of ${doc.name}',
       child: ColoredBox(
-        color: AppColors.preview,
+        color: context.colors.preview,
         child: Align(
           alignment: Alignment.bottomCenter,
           child: Padding(
             padding: const EdgeInsets.only(top: 110),
             child: ClipRRect(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-              child: Container(color: Colors.white, width: 220, height: 250, child: page),
+              child: Container(color: context.colors.paper, width: 220, height: 250, child: page),
             ),
           ),
         ),
@@ -423,13 +429,13 @@ class _Missing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.all(16),
       child: Center(
         child: Text(
           'File missing from the vault folder',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted),
+          style: TextStyle(color: context.colors.onPaper),
         ),
       ),
     );

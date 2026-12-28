@@ -521,7 +521,7 @@ class _PickerField extends StatelessWidget {
                 text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15, color: muted ? AppColors.muted : AppColors.ink),
+                style: TextStyle(fontSize: 15, color: muted ? context.colors.muted : context.colors.ink),
               ),
             ),
             const Icon(LucideIcons.chevronDown, size: 18),
@@ -570,10 +570,10 @@ class _PickedSummary extends StatelessWidget {
             child: Container(
               width: 36,
               height: 44,
-              color: AppColors.line,
+              color: context.colors.line,
               child: canPreview
                   ? Image.file(File(first.path), fit: BoxFit.cover, cacheWidth: 120)
-                  : const Icon(LucideIcons.fileText, size: 18, color: AppColors.muted2),
+                  : Icon(LucideIcons.fileText, size: 18, color: context.colors.muted2),
             ),
           ),
           const SizedBox(width: 10),
@@ -608,9 +608,9 @@ Future<Group?> showNewGroupSheet(BuildContext context) {
       builder: (ctx, setState) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Keep related files together and in your own order, like semester results or tax receipts.',
-            style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
+            style: TextStyle(fontSize: 14, color: context.colors.muted, height: 1.4),
           ),
           const SizedBox(height: 16),
           FieldLabel('Name'),

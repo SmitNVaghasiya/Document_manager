@@ -41,7 +41,7 @@ class MoreScreen extends StatelessWidget {
                   titleSize: 17,
                 ),
               ),
-              chevron,
+              const Chevron(),
             ],
           ),
         ),
@@ -106,9 +106,17 @@ class MoreScreen extends StatelessWidget {
             style: TextStyle(fontSize: 14, height: 1.4),
           ),
         ),
+        const SizedBox(height: 20),
+        const SectionTitle('Appearance', size: 16),
+        const SizedBox(height: 10),
+        Segmented<ThemeMode>(
+          options: const {ThemeMode.system: 'System', ThemeMode.light: 'Light', ThemeMode.dark: 'Dark'},
+          value: v.themeMode,
+          onChanged: v.setThemeMode,
+        ),
         const SizedBox(height: 24),
-        const Center(
-          child: Text('${AppConstants.appName} 1.0.0', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+        Center(
+          child: Text('${AppConstants.appName} 1.0.0', style: TextStyle(fontSize: 13, color: context.colors.muted)),
         ),
       ],
     );
@@ -131,12 +139,12 @@ class _MenuRow extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            IconBadge(icon: icon, bg: AppColors.bg, fg: AppColors.ink),
+            IconBadge(icon: icon, bg: context.colors.bg, fg: context.colors.ink),
             const SizedBox(width: 12),
             Expanded(
               child: TwoLine(title: title, subtitle: subtitle),
             ),
-            chevron,
+            const Chevron(),
           ],
         ),
       ),

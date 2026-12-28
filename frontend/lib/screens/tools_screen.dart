@@ -64,9 +64,9 @@ class ToolsScreen extends StatelessWidget {
     return AppPage(
       header: const TopBar(title: 'PDF tools'),
       children: [
-        const Text(
+        Text(
           'Make PDFs and smaller copies without leaving the app. Tools work on copies, so your vault files are never changed here.',
-          style: TextStyle(fontSize: 15, color: AppColors.muted, height: 1.5),
+          style: TextStyle(fontSize: 15, color: context.colors.muted, height: 1.5),
         ),
         GridView.count(
           crossAxisCount: 2,
@@ -126,11 +126,11 @@ class _ToolTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconBadge(icon: icon, bg: AppColors.bg, fg: AppColors.ink),
+          IconBadge(icon: icon, bg: context.colors.bg, fg: context.colors.ink),
           const Spacer(),
           Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
-          Text(body, maxLines: 2, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+          Text(body, maxLines: 2, style: TextStyle(fontSize: 13, color: context.colors.muted)),
         ],
       ),
     );
@@ -221,9 +221,12 @@ class _ExtractPagesScreenState extends State<ExtractPagesScreen> {
                           onTap: () => setState(() => on ? _selected.remove(n) : _selected.add(n)),
                           child: Container(
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.colors.paper,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: on ? AppColors.ink : AppColors.line, width: on ? 3 : 1),
+                              border: Border.all(
+                                 color: on ? context.colors.ink : context.colors.line,
+                                 width: on ? 3 : 1,
+                               ),
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: Stack(
@@ -236,8 +239,8 @@ class _ExtractPagesScreenState extends State<ExtractPagesScreen> {
                                   bottom: 6,
                                   child: StatusPill(
                                     '$n',
-                                    bg: on ? AppColors.ink : AppColors.line,
-                                    fg: on ? Colors.white : AppColors.ink,
+                                    bg: on ? context.colors.ink : context.colors.line,
+                                    fg: on ? context.colors.onInk : context.colors.ink,
                                     height: 24,
                                   ),
                                 ),

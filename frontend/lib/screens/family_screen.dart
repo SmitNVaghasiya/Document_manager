@@ -26,16 +26,16 @@ class FamilyScreen extends StatelessWidget {
         trailing: CircleBtn(
           icon: LucideIcons.userPlus,
           label: 'Add family member',
-          bg: AppColors.ink,
-          fg: Colors.white,
+          bg: context.colors.ink,
+          fg: context.colors.onInk,
           onTap: () => edit(v.newProfile()),
         ),
       ),
       bottom: PillButton(label: 'Add family member', icon: LucideIcons.plus, onTap: () => edit(v.newProfile())),
       children: [
-        const Text(
+        Text(
           'One app for everyone at home. Each person has their own documents, reminders and optional lock.',
-          style: TextStyle(fontSize: 15, color: AppColors.muted, height: 1.5),
+          style: TextStyle(fontSize: 15, color: context.colors.muted, height: 1.5),
         ),
         for (final p in v.profiles) _ProfileRow(profile: p, onTap: () => edit(p)),
         const NoteRow(
@@ -69,7 +69,7 @@ class _ProfileRow extends StatelessWidget {
         .where((d) => v.isUnlocked(profile))
         .where((d) => const {ExpiryState.soon, ExpiryState.expired}.contains(v.expiryState(d)))
         .firstOrNull;
-    final badge = urgent == null ? null : expiryPill(v, urgent, withName: true, height: 24);
+    final badge = urgent == null ? null : expiryPill(context, v, urgent, withName: true, height: 24);
 
     return Tile(
       onTap: onTap,
@@ -91,25 +91,25 @@ class _ProfileRow extends StatelessWidget {
                         style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                       ),
                       if (profile.isMe)
-                        const TextSpan(
+                        TextSpan(
                           text: ' · You',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.muted),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: context.colors.muted),
                         ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(plural(n, 'document'), style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+                Text(plural(n, 'document'), style: TextStyle(fontSize: 14, color: context.colors.muted)),
                 if (badge != null) ...[const SizedBox(height: 3), badge],
               ],
             ),
           ),
           if (profile.locked)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(right: 8),
-              child: Icon(LucideIcons.lock, size: 18, color: AppColors.muted),
+              child: Icon(LucideIcons.lock, size: 18, color: context.colors.muted),
             ),
-          chevron,
+          const Chevron(),
         ],
       ),
     );

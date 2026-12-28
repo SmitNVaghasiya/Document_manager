@@ -47,7 +47,7 @@ class Tile extends StatelessWidget {
     super.key,
     required this.child,
     this.onTap,
-    this.color = AppColors.surface,
+    this.color,
     this.radius = 20,
     this.padding = const EdgeInsets.all(12),
     this.border,
@@ -55,7 +55,7 @@ class Tile extends StatelessWidget {
 
   final Widget child;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
   final double radius;
   final EdgeInsetsGeometry padding;
   final BorderSide? border;
@@ -63,7 +63,7 @@ class Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: color,
+      color: color ?? context.colors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: border ?? BorderSide.none),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -81,8 +81,8 @@ class CircleBtn extends StatelessWidget {
     required this.icon,
     required this.label,
     this.onTap,
-    this.bg = AppColors.surface,
-    this.fg = AppColors.ink,
+    this.bg,
+    this.fg,
     this.size = 48,
     this.iconSize = 22,
   });
@@ -90,8 +90,8 @@ class CircleBtn extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  final Color bg;
-  final Color fg;
+  final Color? bg;
+  final Color? fg;
   final double size;
   final double iconSize;
 
@@ -103,8 +103,8 @@ class CircleBtn extends StatelessWidget {
       icon: Icon(icon),
       iconSize: iconSize,
       style: IconButton.styleFrom(
-        backgroundColor: bg,
-        foregroundColor: fg,
+        backgroundColor: bg ?? context.colors.surface,
+        foregroundColor: fg ?? context.colors.ink,
         fixedSize: Size.square(size),
         minimumSize: Size.square(size),
         padding: EdgeInsets.zero,
@@ -140,17 +140,17 @@ class PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = dark
-        ? Colors.white
+        ? context.colors.onInk
         : danger
-        ? AppColors.danger
-        : AppColors.ink;
+        ? context.colors.danger
+        : context.colors.ink;
     return FilledButton(
       onPressed: busy ? () {} : onTap,
       style: FilledButton.styleFrom(
-        backgroundColor: dark ? AppColors.ink : AppColors.surface,
+        backgroundColor: dark ? context.colors.ink : context.colors.surface,
         foregroundColor: fg,
-        disabledBackgroundColor: AppColors.disabled,
-        disabledForegroundColor: AppColors.muted2,
+        disabledBackgroundColor: context.colors.disabled,
+        disabledForegroundColor: context.colors.muted2,
         minimumSize: Size.fromHeight(height),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         shape: const StadiumBorder(),
@@ -183,8 +183,8 @@ class SoftPill extends StatelessWidget {
     return FilledButton(
       onPressed: onTap,
       style: FilledButton.styleFrom(
-        backgroundColor: dark ? AppColors.ink : AppColors.bg,
-        foregroundColor: dark ? Colors.white : AppColors.ink,
+        backgroundColor: dark ? context.colors.ink : context.colors.bg,
+        foregroundColor: dark ? context.colors.onInk : context.colors.ink,
         minimumSize: Size(0, height),
         padding: const EdgeInsets.symmetric(horizontal: 18),
         shape: const StadiumBorder(),
@@ -224,9 +224,9 @@ class ChoicePill extends StatelessWidget {
         padding: pad,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         backgroundColor: Colors.transparent,
-        side: const BorderSide(color: AppColors.dashed, width: 1.5),
+        side: BorderSide(color: context.colors.dashed, width: 1.5),
         shape: const StadiumBorder(),
-        labelStyle: const TextStyle(fontSize: 13, color: AppColors.muted),
+        labelStyle: TextStyle(fontSize: 13, color: context.colors.muted),
       );
     }
     return ChoiceChip(
@@ -236,14 +236,14 @@ class ChoicePill extends StatelessWidget {
       showCheckmark: false,
       padding: pad,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      selectedColor: AppColors.ink,
-      backgroundColor: AppColors.surface,
+      selectedColor: context.colors.ink,
+      backgroundColor: context.colors.surface,
       side: BorderSide.none,
       shape: const StadiumBorder(),
       labelStyle: TextStyle(
         fontSize: 13,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-        color: selected ? Colors.white : AppColors.ink,
+        color: selected ? context.colors.onInk : context.colors.ink,
       ),
     );
   }
@@ -262,7 +262,7 @@ class Segmented<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(28)),
+      decoration: BoxDecoration(color: context.colors.line, borderRadius: BorderRadius.circular(28)),
       child: Row(
         children: [
           for (final e in options.entries)
@@ -271,7 +271,7 @@ class Segmented<T> extends StatelessWidget {
                 selected: e.key == value,
                 button: true,
                 child: Material(
-                  color: e.key == value ? AppColors.surface : Colors.transparent,
+                  color: e.key == value ? context.colors.segment : Colors.transparent,
                   borderRadius: BorderRadius.circular(24),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -343,14 +343,14 @@ class TwoLine extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.titleSize = 15,
-    this.subtitleColor = AppColors.muted,
+    this.subtitleColor,
     this.maxLines = 1,
   });
 
   final String title;
   final String? subtitle;
   final double titleSize;
-  final Color subtitleColor;
+  final Color? subtitleColor;
   final int maxLines;
 
   @override
@@ -371,7 +371,7 @@ class TwoLine extends StatelessWidget {
             subtitle!,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: subtitleColor),
+            style: TextStyle(fontSize: 13, color: subtitleColor ?? context.colors.muted),
           ),
         ],
       ],
@@ -398,7 +398,7 @@ class PageTitle extends StatelessWidget {
               Text(title, style: Theme.of(context).textTheme.headlineMedium),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
-                Text(subtitle!, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                Text(subtitle!, style: TextStyle(fontSize: 13, color: context.colors.muted)),
               ],
             ],
           ),
@@ -454,17 +454,17 @@ class IconBadge extends StatelessWidget {
 }
 
 class StatusPill extends StatelessWidget {
-  const StatusPill(this.text, {super.key, this.bg = AppColors.warnBg, this.fg = AppColors.accent, this.height = 26});
+  const StatusPill(this.text, {super.key, this.bg, this.fg, this.height = 26});
 
   final String text;
-  final Color bg;
-  final Color fg;
+  final Color? bg;
+  final Color? fg;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(height / 2)),
+      decoration: BoxDecoration(color: bg ?? context.colors.warnBg, borderRadius: BorderRadius.circular(height / 2)),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
         child: Padding(
@@ -476,7 +476,7 @@ class StatusPill extends StatelessWidget {
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg ?? context.colors.accent),
             ),
           ),
         ),
@@ -494,7 +494,8 @@ class Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = profilePalette[profile.color % profilePalette.length];
+    final avatars = context.colors.avatars;
+    final (bg, fg) = avatars[profile.color % avatars.length];
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: bg,
@@ -530,10 +531,10 @@ class ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = onTap == null
-        ? AppColors.dashed
+        ? context.colors.dashed
         : danger
-        ? AppColors.danger
-        : AppColors.ink;
+        ? context.colors.danger
+        : context.colors.ink;
     return Tile(
       onTap: onTap,
       radius: radius,
@@ -606,7 +607,7 @@ class LinkButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = TextButton.styleFrom(
-      foregroundColor: AppColors.accent,
+      foregroundColor: context.colors.accent,
       textStyle: const TextStyle(fontFamily: AppTheme.font, fontSize: 14, fontWeight: FontWeight.w600),
       minimumSize: const Size(44, 44),
       padding: const EdgeInsets.only(left: 12, right: 4),
@@ -625,17 +626,17 @@ class LinkButton extends StatelessWidget {
 
 /// Grey informational row (e.g. "Saved in folder DocVault / Mom /").
 class NoteRow extends StatelessWidget {
-  const NoteRow({super.key, required this.icon, required this.child, this.color = AppColors.line});
+  const NoteRow({super.key, required this.icon, required this.child, this.color});
 
   final IconData icon;
   final Widget child;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: color ?? context.colors.line, borderRadius: BorderRadius.circular(22)),
       child: Row(
         children: [
           Icon(icon, size: 22),
@@ -662,7 +663,7 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          IconBadge(icon: icon, bg: AppColors.bg, fg: AppColors.ink, size: 56, radius: 18, iconSize: 26),
+          IconBadge(icon: icon, bg: context.colors.bg, fg: context.colors.ink, size: 56, radius: 18, iconSize: 26),
           const SizedBox(height: 12),
           Text(
             title,
@@ -673,7 +674,7 @@ class EmptyState extends StatelessWidget {
           Text(
             body,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
+            style: TextStyle(fontSize: 14, color: context.colors.muted, height: 1.4),
           ),
           if (action != null) ...[const SizedBox(height: 16), action!],
         ],
@@ -748,14 +749,14 @@ class SheetOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : AppColors.ink;
+    final fg = selected ? context.colors.onInk : context.colors.ink;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
         selected: selected,
         child: Tile(
           onTap: onTap,
-          color: selected ? AppColors.ink : AppColors.surface,
+          color: selected ? context.colors.ink : context.colors.surface,
           padding: const EdgeInsets.fromLTRB(10, 0, 16, 0),
           child: SizedBox(
             height: 60,
@@ -773,7 +774,10 @@ class SheetOption extends StatelessWidget {
                   if (trailingText != null)
                     Text(
                       trailingText!,
-                      style: TextStyle(fontSize: 14, color: selected ? AppColors.onDarkMuted : AppColors.muted),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: selected ? context.colors.onInkMuted : context.colors.muted,
+                      ),
                     ),
                   const SizedBox(width: 8),
                   SizedBox(width: 24, child: selected ? const Icon(LucideIcons.check) : null),
@@ -801,7 +805,7 @@ Future<T?> pickFromSheet<T>(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (note != null) ...[
-          Text(note, style: const TextStyle(fontSize: 15, color: AppColors.muted)),
+          Text(note, style: TextStyle(fontSize: 15, color: context.colors.muted)),
           const SizedBox(height: 12),
         ],
         for (final e in options.entries)
@@ -840,9 +844,9 @@ Future<T?> runBusy<T>(BuildContext context, Future<T> Function() task, {String? 
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const PopScope(
+    builder: (_) => PopScope(
       canPop: false,
-      child: Center(child: CircularProgressIndicator(color: Colors.white)),
+      child: Center(child: CircularProgressIndicator(color: context.colors.onStrong)),
     ),
   );
   try {
@@ -868,12 +872,12 @@ Future<bool> confirm(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: Text(body, style: const TextStyle(fontSize: 15, color: AppColors.muted, height: 1.4)),
+      content: Text(body, style: TextStyle(fontSize: 15, color: context.colors.muted, height: 1.4)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          style: TextButton.styleFrom(foregroundColor: danger ? AppColors.danger : AppColors.ink),
+          style: TextButton.styleFrom(foregroundColor: danger ? context.colors.danger : context.colors.ink),
           child: Text(action),
         ),
       ],
@@ -908,4 +912,11 @@ Future<String?> askText(
     ),
   );
   return (v == null || v.isEmpty) ? null : v;
+}
+
+class Chevron extends StatelessWidget {
+  const Chevron({super.key});
+
+  @override
+  Widget build(BuildContext context) => Icon(LucideIcons.chevronRight, size: 20, color: context.colors.muted);
 }

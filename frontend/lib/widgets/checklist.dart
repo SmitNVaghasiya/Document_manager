@@ -112,10 +112,10 @@ class _Step extends StatelessWidget {
                 done ? LucideIcons.circleCheck : LucideIcons.circle,
                 size: 22,
                 color: done
-                    ? AppColors.ok
+                    ? context.colors.ok
                     : next
-                    ? AppColors.ink
-                    : AppColors.dashed,
+                    ? context.colors.ink
+                    : context.colors.dashed,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -124,7 +124,7 @@ class _Step extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: next ? FontWeight.w700 : FontWeight.w500,
-                    color: done ? AppColors.muted : AppColors.ink,
+                    color: done ? context.colors.muted : context.colors.ink,
                   ),
                 ),
               ),

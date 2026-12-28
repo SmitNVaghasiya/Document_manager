@@ -68,13 +68,13 @@ class _NavBar extends StatelessWidget {
         onPressed: () => shellTab.value = index,
         style: IconButton.styleFrom(
           fixedSize: const Size.square(52),
-          backgroundColor: selected ? Colors.white : Colors.transparent,
-          foregroundColor: selected ? AppColors.ink : Colors.white,
+          backgroundColor: selected ? context.colors.onStrong : Colors.transparent,
+          foregroundColor: selected ? context.colors.strong : context.colors.onStrong,
         ),
         icon: Badge(
           isLabelVisible: dot,
           smallSize: 9,
-          backgroundColor: const Color(0xFFFF8A3D),
+          backgroundColor: context.colors.badge,
           child: Icon(icon, size: 24),
         ),
       );
@@ -83,7 +83,7 @@ class _NavBar extends StatelessWidget {
     return Container(
       height: 72,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(36)),
+      decoration: BoxDecoration(color: context.colors.strong, borderRadius: BorderRadius.circular(36)),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -94,8 +94,8 @@ class _NavBar extends StatelessWidget {
             onPressed: () => showUploadSheet(context),
             style: IconButton.styleFrom(
               fixedSize: const Size.square(52),
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: AppColors.muted, width: 1.5),
+              foregroundColor: context.colors.onStrong,
+              side: BorderSide(color: context.colors.muted, width: 1.5),
             ),
             icon: const Icon(LucideIcons.plus, size: 24),
           ),
