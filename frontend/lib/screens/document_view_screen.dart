@@ -282,7 +282,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
             Expanded(
               child: PillButton(
                 label: 'Open document',
-                onTap: () => go(context, ViewerScreen(path: path, title: d.name, profileId: d.profileId)),
+                onTap: () => go(context, ViewerScreen(path: path, title: d.name, docId: d.id, profileId: d.profileId)),
               ),
             ),
             const SizedBox(width: 10),
@@ -389,10 +389,12 @@ class _Preview extends StatelessWidget {
     if (!File(path).existsSync()) {
       page = const _Missing();
     } else if (doc.isImage) {
-      page = Image.file(File(path), fit: BoxFit.cover, cacheWidth: 800, errorBuilder: (_, _, _) => const _Missing());
+      page = Image(image: thumbnail(File(path), doc.id, 800), fit: BoxFit.cover, errorBuilder: (_, _, _) => const _Missing());
     } else if (doc.isPdf) {
       page = PdfDocumentViewBuilder.file(
         path,
+        errorBuilder: (context, _, _) =>
+            Center(child: Icon(CategoryStyle.of(doc.category).icon, size: 64, color: context.colors.onPaper)),
         builder: (context, pdf) => pdf == null
             ? Center(child: CircularProgressIndicator(color: context.colors.onStrongMuted))
             : PdfPageView(

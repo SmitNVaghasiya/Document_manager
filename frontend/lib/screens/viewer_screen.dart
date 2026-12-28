@@ -8,36 +8,70 @@ import 'package:provider/provider.dart';
 import '../providers/document_provider.dart';
 import '../services/file_service.dart';
 import '../utils/theme.dart';
+import '../widgets/document_tile.dart' show docImage;
 import '../widgets/ui.dart';
 
 /// Full-screen in-app viewer: PDFs (zoom, scroll) and images (pinch zoom).
 class ViewerScreen extends StatelessWidget {
-  const ViewerScreen({super.key, required this.path, required this.title, this.profileId});
+  const ViewerScreen({super.key, required this.path, required this.title, this.docId = '', this.profileId});
 
   final String path;
   final String title;
+  final String docId;
   final String? profileId;
 
   @override
   Widget build(BuildContext context) {
     final files = context.read<DocumentProvider>().files;
-    Widget body;
-    if (isPdfPath(path)) {
-      body = PdfViewer.file(path, params: PdfViewerParams(backgroundColor: context.colors.preview));
-    } else if (isImagePath(path)) {
-      body = InteractiveViewer(maxScale: 6, child: Center(child: Image.file(File(path))));
-    } else {
-      body = Center(
+    Future<void> openWith() async {
+      final err = await files.openExternal(path);
+      if (err != null && context.mounted) toast(context, 'No app could open it: $err');
+    }
+
+    Widget other(String title) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: EmptyState(
             icon: LucideIcons.fileText,
-            title: 'No preview for this file type',
+            title: title,
             body: 'Open it with another app on your device.',
-            action: PillButton(label: 'Open with…', height: 52, onTap: () => files.openExternal(path)),
+            action: PillButton(label: 'Open with…', height: 52, onTap: openWith),
           ),
         ),
       );
+    Widget body;
+    if (!File(path).existsSync()) {
+      body = const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: EmptyState(
+            icon: LucideIcons.searchX,
+            title: 'File missing',
+            body: 'It is no longer in the vault folder.',
+          ),
+        ),
+      );
+    } else if (isPdfPath(path)) {
+      body = PdfViewer.file(
+        path,
+        params: PdfViewerParams(
+          backgroundColor: context.colors.preview,
+          errorBannerBuilder: (_, error, _, _) =>
+              other(error is PdfPasswordException ? 'This PDF has a password' : 'This PDF could not be shown'),
+        ),
+      );
+    } else if (isImagePath(path)) {
+      body = InteractiveViewer(
+        maxScale: 6,
+        child: Center(
+          child: Image(
+            image: docImage(File(path), docId),
+            errorBuilder: (_, _, _) => other('This photo could not be shown'),
+          ),
+        ),
+      );
+    } else {
+      body = other('No preview for this file type');
     }
     return ProfileGuard(
       profileId: profileId,
@@ -56,7 +90,7 @@ class ViewerScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Open with another app',
             icon: const Icon(LucideIcons.externalLink),
-            onPressed: () => files.openExternal(path),
+            onPressed: openWith,
           ),
         ],
       ),

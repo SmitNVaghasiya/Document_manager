@@ -199,6 +199,12 @@ class _ExtractPagesScreenState extends State<ExtractPagesScreen> {
             Expanded(
               child: PdfDocumentViewBuilder.file(
                 widget.pdfPath,
+                errorBuilder: (_, error, _) => Center(
+                  child: Text(
+                    error is PdfPasswordException ? 'This PDF has a password' : 'This PDF could not be opened',
+                    style: TextStyle(color: context.colors.muted),
+                  ),
+                ),
                 builder: (context, doc) {
                   if (doc == null) return const Center(child: CircularProgressIndicator());
                   return GridView.builder(
