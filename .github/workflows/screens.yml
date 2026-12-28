@@ -39,6 +39,9 @@ jobs:
         working-directory: frontend
       - run: flutter test test/screenshots.dart
         working-directory: frontend
+      - name: Before-and-after timings
+        run: flutter test test/bench.dart
+        working-directory: frontend
       - name: Push the pictures to ui-screens
         if: ${{ !cancelled() }}
         env:

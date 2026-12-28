@@ -493,6 +493,7 @@ class Avatar extends StatelessWidget {
       foregroundColor: fg,
       child: Text(
         initials(profile.name).substring(0, 1),
+        textScaler: TextScaler.noScaling, // the circle does not grow with the text size
         style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w700),
       ),
     );

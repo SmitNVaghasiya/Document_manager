@@ -68,6 +68,7 @@ class HomeScreen extends StatelessWidget {
               style: IconButton.styleFrom(backgroundColor: AppColors.ink, fixedSize: const Size.square(52)),
               icon: Text(
                 initials(v.me.name),
+                textScaler: TextScaler.noScaling,
                 style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
