@@ -129,6 +129,10 @@ class _Tree extends StatelessWidget {
     final rows = <(int, IconData, String, String?)>[(0, LucideIcons.folder, AppConstants.vaultFolderName, null)];
     for (final pr in v.profiles) {
       final mine = v.data.docs.where((d) => d.profileId == pr.id).toList();
+      if (!v.isUnlocked(pr)) {
+        rows.add((1, LucideIcons.lock, pr.name, 'Locked'));
+        continue;
+      }
       rows.add((1, LucideIcons.folder, pr.name, plural(mine.where((d) => !d.isArchived).length, 'document')));
       final cats = mine.map((d) => d.category).toSet().toList()..sort();
       for (final c in cats) {

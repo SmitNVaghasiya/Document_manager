@@ -91,7 +91,7 @@ class HomeScreen extends StatelessWidget {
           const SectionTitle('Pinned'),
           const SizedBox(height: 16),
           SizedBox(
-            height: 136,
+            height: 76 + MediaQuery.textScalerOf(context).scale(60), // 136 at normal text size
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,

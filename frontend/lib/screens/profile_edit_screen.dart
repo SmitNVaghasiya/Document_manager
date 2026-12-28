@@ -57,7 +57,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       ..relation = p.isMe ? 'Me' : _relation
       ..remindDays = _remind
       ..locked = _locked;
-    final err = await vault.saveProfile(p);
+    String? err;
+    try {
+      err = await vault.saveProfile(p);
+    } catch (e) {
+      err = 'Could not save: ${errorText(e)}';
+    }
     if (!mounted) return;
     if (err != null) {
       p
@@ -74,17 +79,24 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   Future<void> _delete() async {
     final n = vault.docCount(widget.profile.id);
+    final old = vault.data.docs.where((d) => d.profileId == widget.profile.id && d.isArchived).length;
+    final what = [
+      if (n > 0) plural(n, 'document'),
+      if (old > 0) '${plural(old, 'old copy').replaceFirst('copys', 'copies')} in History',
+    ].join(' and ');
     final ok = await confirm(
       context,
       title: 'Remove ${widget.profile.name}?',
-      body: n == 0
+      body: what.isEmpty
           ? 'This profile has no documents.'
-          : 'Their ${plural(n, 'document')} will be deleted from your vault folder. This cannot be undone.',
+          : 'Their $what will be deleted from your vault folder. This cannot be undone.',
       action: 'Remove',
     );
     if (!ok) return;
-    await vault.deleteProfile(widget.profile);
-    if (mounted) Navigator.pop(context);
+    final removed = await vault.deleteProfile(widget.profile);
+    if (!mounted) return;
+    if (!removed) return toast(context, 'Unlock ${widget.profile.name} to remove this profile');
+    Navigator.pop(context);
   }
 
   @override

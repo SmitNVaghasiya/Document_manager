@@ -29,6 +29,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     super.dispose();
   }
 
+  Future<void> _recover() async {
+    setState(() => _busy = true);
+    try {
+      await context.read<DocumentProvider>().openLastGood();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        toast(context, 'Could not open it: ${errorText(e)}');
+      }
+    }
+  }
+
   Future<void> _create() async {
     final name = _name.text.trim();
     if (name.isEmpty) return toast(context, 'Tell us your name first');
@@ -54,6 +66,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     final error = context.select<DocumentProvider, String?>((v) => v.loadError);
+    final canRecover = context.select<DocumentProvider, bool>((v) => v.recoverPath != null);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -87,6 +100,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 icon: LucideIcons.circleAlert,
                 color: AppColors.warnBg,
                 child: Text(error, style: const TextStyle(fontSize: 14, height: 1.4)),
+              ),
+            ],
+            if (canRecover) ...[
+              const SizedBox(height: 16),
+              PillButton(label: 'Open the last saved copy', busy: _busy, onTap: _recover),
+              const SizedBox(height: 8),
+              const Text(
+                'It may miss your very last change. The damaged index is kept in the folder.',
+                style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
               ),
             ],
             const SizedBox(height: 24),

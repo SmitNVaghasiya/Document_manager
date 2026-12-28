@@ -183,7 +183,10 @@ class _UploadSheetState extends State<UploadSheet> {
   }
 
   Future<void> _pickGroup() async {
-    final groups = vault.data.groups.where((g) => g.profileId == _profileId).toList();
+    final groups = vault.data.groups.where((g) {
+      final owner = vault.profileById(g.profileId);
+      return g.profileId == _profileId && (owner == null || vault.isUnlocked(owner));
+    }).toList();
     final result = await showAppSheet<Object>(
       context,
       title: 'Add to group',
@@ -485,18 +488,23 @@ class _BigChoice extends StatelessWidget {
       color: dark ? AppColors.ink : AppColors.surface,
       radius: 22,
       padding: EdgeInsets.zero,
-      child: SizedBox(
-        height: 84,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: fg, size: 24),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-          ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 84, minWidth: double.infinity),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: fg, size: 24),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
       ),
     );
