@@ -26,12 +26,20 @@ Future<void> showUploadSheet(
   String? name,
   Doc? replacing,
   Doc? editing,
-}) {
-  return showModalBottomSheet<void>(
+  Map<String, dynamic>? draft,
+}) async {
+  final vault = context.read<DocumentProvider>();
+  // One unfinished add at a time: a second would take the place of the first and its photos.
+  if (draft == null && editing == null && vault.draft != null) {
+    if (!await offerDraft(context) || !context.mounted) return;
+  }
+  await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    showDragHandle: true,
+    // The sheet's own drag closes it with Navigator.pop, past any PopScope. [_Handle] asks first.
+    enableDrag: false,
+    showDragHandle: false,
     builder: (_) => UploadSheet(
       initialFiles: files ?? const [],
       groupId: groupId,
@@ -40,8 +48,75 @@ Future<void> showUploadSheet(
       name: name,
       replacing: replacing,
       editing: editing,
+      draft: draft,
     ),
   );
+  if (editing == null) await vault.dropDraft();
+}
+
+/// Offers the add that Android cut short, once per start.
+class DraftOffer extends StatefulWidget {
+  const DraftOffer({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<DraftOffer> createState() => _DraftOfferState();
+}
+
+class _DraftOfferState extends State<DraftOffer> {
+  @override
+  void initState() {
+    super.initState();
+    if (context.read<DocumentProvider>().draft == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => offerDraft(context));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Asks what to do with an unfinished add, and goes on with it if wanted. The draft stays until it is decided.
+/// True when there is none any more and a new add can start.
+Future<bool> offerDraft(BuildContext context) async {
+  final vault = context.read<DocumentProvider>();
+  final d = vault.draft!;
+  if (d['camera'] == true) {
+    final lost = await vault.files.lostPhotos().catchError((_) => <XFile>[]);
+    d['files'] = [...d['files'] as List, for (final f in lost) f.path];
+    d['camera'] = false;
+    await vault.keepDraft(d);
+  }
+  final left = (d['files'] as List).cast<String>().where((f) => File(f).existsSync());
+  if (left.isEmpty && d['name'] == '') {
+    await vault.dropDraft(); // the camera was opened and closed, nothing more
+    return true;
+  }
+  if (!context.mounted) return false;
+  // No name here: the document may belong to a locked person.
+  final go = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Finish adding your document?'),
+      content: const Text('The app was closed before it was saved. What you added is still here.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Throw away')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
+      ],
+    ),
+  );
+  if (go == null) return false;
+  if (!go) {
+    await vault.dropDraft();
+    return true;
+  }
+  final owner = vault.profileById(d['profileId'] as String?);
+  if (owner != null && !await vault.unlockProfile(owner)) return false;
+  if (!context.mounted) return false;
+  final old = vault.data.docs.where((e) => e.id == d['replacing']).firstOrNull;
+  await showUploadSheet(context, draft: d, replacing: old);
+  return false;
 }
 
 class UploadSheet extends StatefulWidget {
@@ -54,6 +129,7 @@ class UploadSheet extends StatefulWidget {
     this.name,
     this.replacing,
     this.editing,
+    this.draft,
   });
 
   final List<XFile> initialFiles;
@@ -63,10 +139,20 @@ class UploadSheet extends StatefulWidget {
   final String? name;
   final Doc? replacing;
   final Doc? editing;
+  final Map<String, dynamic>? draft;
 
   @override
   State<UploadSheet> createState() => _UploadSheetState();
 }
+
+typedef _Fields = ({
+  String name,
+  DateTime? expiry,
+  String category,
+  String profileId,
+  String? groupId,
+  bool remind,
+});
 
 class _UploadSheetState extends State<UploadSheet> {
   late final DocumentProvider vault = context.read<DocumentProvider>();
@@ -81,6 +167,8 @@ class _UploadSheetState extends State<UploadSheet> {
   bool _remind = true;
   bool _saving = false;
   final _extraCategories = <String>[];
+  late final _Fields _atStart;
+  late final AppLifecycleListener _leaving;
 
   Doc? get _base => widget.editing ?? widget.replacing;
 
@@ -99,10 +187,77 @@ class _UploadSheetState extends State<UploadSheet> {
     }
     _combine = _files.length > 1;
     if (_name.text.isEmpty && _files.isNotEmpty) _name.text = p.basenameWithoutExtension(_files.first.name);
+    _atStart = _fields;
+    if (widget.draft case final d?) {
+      _files = [
+        for (final f in (d['files'] as List).cast<String>())
+          if (File(f).existsSync()) XFile(f),
+      ];
+      _name.text = d['name'] as String;
+      _category = d['category'] as String;
+      _profileId = vault.profileById(d['profileId'] as String)?.id ?? _profileId;
+      _groupId = vault.groupById(d['groupId'] as String?)?.id;
+      _expiry = DateTime.tryParse(d['expiry'] as String? ?? '');
+      _remind = d['remind'] as bool;
+      _combine = d['combine'] as bool || _files.length < 2;
+      _fromCamera = d['fromCamera'] as bool;
+      if (!vault.categories.contains(_category)) _extraCategories.add(_category);
+    }
+    _leaving = AppLifecycleListener(onHide: _keepDraft);
+  }
+
+  Future<void> _keepDraft({bool camera = false}) async {
+    if (widget.editing != null || _saving) return;
+    if (!_dirty && !camera) return _inCamera ? null : vault.dropDraft();
+    if (camera) _inCamera = true;
+    await vault.keepDraft({
+      'files': [for (final f in _files) f.path],
+      'name': _name.text,
+      'category': _category,
+      'profileId': _profileId,
+      'groupId': _groupId,
+      'expiry': _expiry?.toIso8601String(),
+      'remind': _remind,
+      'combine': _combine,
+      'fromCamera': _fromCamera || _inCamera && _files.isEmpty,
+      'replacing': widget.replacing?.id,
+      'camera': _inCamera,
+    });
+  }
+
+  bool _inCamera = false;
+
+  _Fields get _fields => (
+    name: _name.text.trim(),
+    expiry: _expiry,
+    category: _category,
+    profileId: _profileId,
+    groupId: _groupId,
+    remind: _remind,
+  );
+
+  /// Something would be lost. For a new document a tapped category alone is not worth a question.
+  bool get _dirty => widget.editing != null
+      ? _fields != _atStart
+      : _files.isNotEmpty || _fields.name != _atStart.name || _expiry != _atStart.expiry;
+
+  /// Every way out but a finished save comes here: X, Back, a tap outside, a swipe down.
+  Future<void> _close() async {
+    if (_saving) return;
+    final sure =
+        !_dirty ||
+        await confirm(
+          context,
+          title: widget.editing != null ? 'Leave without saving?' : 'Throw this away?',
+          body: 'What you filled in here is not saved yet.',
+          action: widget.editing != null ? 'Leave' : 'Throw away',
+        );
+    if (sure && mounted) Navigator.pop(context);
   }
 
   @override
   void dispose() {
+    _leaving.dispose();
     _name.dispose();
     super.dispose();
   }
@@ -122,10 +277,13 @@ class _UploadSheetState extends State<UploadSheet> {
 
   Future<void> _takePhoto() async {
     try {
+      await _keepDraft(camera: true);
       final f = await vault.files.takePhoto();
       if (f != null) _addFiles([f], camera: true);
     } catch (e) {
       if (mounted) toast(context, 'Camera failed: ${errorText(e)}');
+    } finally {
+      _inCamera = false;
     }
   }
 
@@ -307,15 +465,21 @@ class _UploadSheetState extends State<UploadSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(_title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                  ),
-                  CircleBtn(icon: LucideIcons.x, label: 'Close', onTap: () => Navigator.pop(context)),
-                ],
+            PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) _close();
+              },
+              child: _Handle(
+                onClose: _close,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(_title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                    ),
+                    CircleBtn(icon: LucideIcons.x, label: 'Close', onTap: _close),
+                  ],
+                ),
               ),
             ),
             Flexible(
@@ -344,7 +508,11 @@ class _UploadSheetState extends State<UploadSheet> {
                         camera: _fromCamera,
                         combine: _combine,
                         onAdd: _fromCamera ? _takePhoto : _chooseFiles,
-                        onClear: () => setState(() => _files = []),
+                        onClear: () => setState(() {
+                          // A name that came from the file goes with it; a typed one stays.
+                          if (_name.text == p.basenameWithoutExtension(_files.first.name)) _name.clear();
+                          _files = [];
+                        }),
                       ),
                       if (_files.length > 1) ...[
                         const SizedBox(height: 10),
@@ -455,6 +623,51 @@ class _UploadSheetState extends State<UploadSheet> {
                 onTap: _save,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The bar and title on top of the sheet. Pull it down to close.
+class _Handle extends StatefulWidget {
+  const _Handle({required this.onClose, required this.child});
+
+  final VoidCallback onClose;
+  final Widget child;
+
+  @override
+  State<_Handle> createState() => _HandleState();
+}
+
+class _HandleState extends State<_Handle> {
+  double _pulled = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (_) => _pulled = 0,
+      onVerticalDragUpdate: (d) => _pulled += d.primaryDelta!,
+      onVerticalDragEnd: (_) {
+        if (_pulled > 80) widget.onClose();
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 48,
+              child: Center(
+                child: Container(
+                  width: 32,
+                  height: 4,
+                  decoration: BoxDecoration(color: context.colors.muted, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+            ),
+            widget.child,
           ],
         ),
       ),

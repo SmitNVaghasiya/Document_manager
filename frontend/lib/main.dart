@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import 'providers/document_provider.dart';
 import 'screens/shell.dart';
+import 'screens/upload_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'utils/constants.dart';
 import 'utils/theme.dart';
@@ -68,7 +69,7 @@ class _Root extends StatelessWidget {
     final vault = context.watch<DocumentProvider>();
     if (!vault.ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (!vault.hasVault) return const WelcomeScreen();
-    return const Shell();
+    return AbsorbPointer(absorbing: vault.reloading, child: const DraftOffer(child: Shell()));
   }
 }
 
@@ -84,7 +85,6 @@ class LockGate extends StatefulWidget {
 }
 
 class _LockGateState extends State<LockGate> {
-  static const _grace = Duration(seconds: 30);
   late final AppLifecycleListener _listener;
   late bool _locked = context.read<DocumentProvider>().hasVault && context.read<DocumentProvider>().appLock;
   DateTime? _hiddenAt;
@@ -103,8 +103,8 @@ class _LockGateState extends State<LockGate> {
       onShow: () {
         final away = _hiddenAt == null ? Duration.zero : DateTime.now().difference(_hiddenAt!);
         _hiddenAt = null;
-        if (_authing || away < _grace) return;
         final vault = context.read<DocumentProvider>();
+        if (_authing || away < vault.lockAfter) return;
         vault.relockProfiles();
         if (vault.hasVault && vault.appLock) setState(() => _locked = true);
       },
