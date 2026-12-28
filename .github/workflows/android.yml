@@ -47,9 +47,35 @@ jobs:
           [ -n "$lib" ] || { echo "::error::libpdfium.so not found"; exit 1; }
           mkdir -p "$RUNNER_TEMP/flutter/bin/cache/artifacts/engine/linux-x64/lib"
           cp "$lib" "$RUNNER_TEMP/flutter/bin/cache/artifacts/engine/linux-x64/lib/"
-      - run: flutter test
+      - run: flutter test --file-reporter json:build/tests.json
         if: ${{ !cancelled() }}
         working-directory: frontend
+      - name: Test times (slowest first)
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: |
+          python3 - <<'PY'
+          import json
+          start, rows = {}, []
+          for line in open('build/tests.json'):
+              e = json.loads(line)
+              if e.get('type') == 'testStart':
+                  start[e['test']['id']] = (e['test']['name'], e['time'])
+              elif e.get('type') == 'testDone' and not e.get('hidden'):
+                  name, at = start[e['testID']]
+                  rows.append((e['time'] - at, e['result'], name))
+          for ms, result, name in sorted(rows, reverse=True):
+              print(f'{ms:6} ms  {result:8} {name}')
+          PY
+      # Put [flaky] in a commit message: five more runs in shuffled order, inside this one job.
+      - name: Flaky check
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[flaky]') }}
+        working-directory: frontend
+        run: |
+          for i in 1 2 3 4 5; do
+            echo "--- shuffled run $i"
+            flutter test --test-randomize-ordering-seed=random --reporter failures-only
+          done
 
   apk:
     runs-on: ubuntu-24.04
