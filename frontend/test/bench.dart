@@ -9,6 +9,7 @@ import 'package:document_manager/models/document.dart';
 import 'package:document_manager/providers/document_provider.dart';
 import 'package:document_manager/services/file_service.dart';
 import 'package:document_manager/services/storage_service.dart';
+import 'package:document_manager/utils/theme.dart';
 import 'package:document_manager/widgets/document_tile.dart';
 import 'package:document_manager/widgets/ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +34,7 @@ void main() {
         ChangeNotifierProvider(
           create: (_) => DocumentProvider(),
           child: MaterialApp(
+            theme: AppTheme.light,
             home: Scaffold(body: ListView(children: layout([for (final d in docs) DocRow(doc: d, subtitle: 'ID')]))),
           ),
         ),

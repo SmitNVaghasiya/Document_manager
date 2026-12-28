@@ -102,3 +102,49 @@ The 17 new tests are in `test/safety_test.dart` (rows 1-9, 12, 15 and 19 above),
 
 Find and open a document; add one (camera or file); see what expires and add the renewed copy; share or save a copy;
 back up.
+
+# Part 2, 2026-12-29 (night run)
+
+Base: `looks-dec28` (`cdea244`). "Tested" means the test fails there and passes now (64 tests did in the count made before the review; more were added after it). Nothing was tried on a phone.
+
+| Area | Problem | Proof | Fix |
+|---|---|---|---|
+| Add | Swiping down, a tap outside, Back or X dropped typed text and photographed pages (DM-33) | tested | asks first |
+| Add | Android closing the app behind the camera lost every page and the text (DM-33) | tested, simulated | draft, offered at the next start |
+| Add | A save that failed after the sheet was swiped away said nothing; X just as a save ended closed the page underneath | tested | the sheet stays until the save ends |
+| Add | Wrong file removed, right one picked: the document kept the wrong file's name | tested | name goes with the file unless typed |
+| Add | "Could not save", then a retry: two documents, and a replaced one was already in History | tested | a failed save is taken back whole |
+| Add | A renewed copy ignored the person and group chosen, so it could show in another person's group | tested | the choice counts |
+| View | After Replace, the page and viewer went on showing the **old** photo | tested | picture kept per document, not per path |
+| View | Password PDF: endless spinner and a developer error; missing file, HEIC and "Open with…" gave no usable message | tested | plain messages |
+| Backup | A zip with a damaged byte restored an altered document in silence; a copied folder with missing files said nothing | tested | damaged files are left out and counted on the Restore page |
+| Backup | A document deleted seconds before was still in the backup, and files could move while it was made | tested | deletes finish first, changes wait |
+| Restore | A failed restore had already switched vaults | tested | the open vault stays open |
+| Restore | The folder above DocVault, or a damaged index with a good earlier copy: "No docvault.json" | tested | both open |
+| Restore | A zip without a vault left its contents in shared storage; a half zip said "no backup in it" | tested | removed; "damaged or not complete" |
+| Move | Moving the vault wrote over files already in the chosen DocVault folder; a move cut short left copies | tested | refused; cleaned up |
+| Delete | A delete that failed hid the document and left its file with no entry | tested | it comes back |
+| Delete | An old copy restored from History went with its group if that group had just been deleted | tested | the delete finishes first |
+| Group | Folder sync off: two files of the same name, only one in the zip or the share | tested | "(2)" |
+| Group | "One PDF with every page in order" left out Word files in silence | tested | names them |
+| Group | A dragged row jumped back until the files were renamed | tested | stays |
+| Names | A long name with an emoji at the 80th letter broke every later save; "😀" as a person's name cut in half | tested | cut between whole characters |
+| Reminders | A phone that says "Asia/Calcutta" was reminded at 14:30 instead of 9:00 | tested | full time zone list (about 33 kB more, compressed) |
+| Reminders | No reminder after a snooze ended; one refused alarm or a kill in the middle lost the rest; zone not read again after travel; an hour off across a clock change | tested | fixed |
+| Reminders | "Allow notifications" closed as if it had worked when Android refused | tested | opens Android's settings page |
+| Dates | Canada: one day short across a clock change | tested with Toronto time | calendar days |
+| Home | Every document locked: "Your vault is empty"; locking the person on screen: "Nothing here yet" | tested | says they are hidden; back to Everyone |
+| Search | "mom passport" found nothing | tested | every word may match any field |
+| Privacy | Photos taken in the app stayed in its cache for good | tested | cleared at start |
+
+## Questions for the owner (new)
+
+7. If the app is left while a person's unlock prompt is open and the prompt is then cancelled, the app lock does not close. Close it too?
+8. App lock can be turned off in More without a prompt, a person's lock can't. Ask there too?
+9. Android pauses apps that are not opened for months and then drops their reminders. Ask once to switch that off for DocVault?
+10. A zip that was unpacked but never restored stays in "DocVault restore …". Remove it when the page is left?
+
+## Known, not fixed
+
+- Some kinds of damage make the whole zip unreadable, though most files in it are fine. Needs unpacking file by file.
+- The draft covers Add and Replace. Text typed in Edit details is still lost if Android closes the app.

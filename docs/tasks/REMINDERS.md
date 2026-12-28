@@ -25,7 +25,7 @@ Legend: ✅ done · 🟡 built, rough edges · 🔧 partly built · ⬜ not star
 | 6 | ~~Corrupt `docvault.json` has no recovery path~~ — fixed 2026-12-28 (`.bak`, "Open the last saved copy") | `StorageService` | Done |
 | 7 | ~~Zip and index path traversal~~ — 2026-12-28: index paths outside the vault are refused, links removed after unzip | `unpackBackup`, `StorageService.read` | Done |
 | 9 | Open questions on lock, backup and screenshots | `../findings.md` | Owner |
-| 8 | Manifest read only at startup — outside edits to the folder not seen | `DocumentProvider.init` | With "reload" (§3) |
+| 8 | ~~Manifest read only at startup~~ — 2026-12-29: pull down on Home or Library reads it again | `DocumentProvider.reload` | Done |
 
 ## 3. Remaining features (from `docs/planning/docvault_dev_plan.md`, 2026-11-19)
 | Feature | State | Plan ref |
@@ -36,9 +36,9 @@ Legend: ✅ done · 🟡 built, rough edges · 🔧 partly built · ⬜ not star
 | Recycle bin (soft delete, retention 7d–12m) | ⬜ | v2 Task 2.4A |
 | Undo after rename / category change (30 s) | ⬜ | v2 Task 2.4C |
 | Full version history (many versions per doc) | 🔧 one replaced copy in History | v2 |
-| Dark mode | ⬜ | schema `app_settings.dark_mode` |
-| Reload from disk (pull to refresh) | ⬜ | — |
-| Thumbnails in list rows, upload size limit | ⬜ | `file_storage.dart` in mvp |
+| Dark mode | 🟡 | schema `app_settings.dark_mode` |
+| Reload from disk (pull to refresh) | 🟡 | — |
+| Thumbnails in list rows (🟡), upload size limit (⬜) | 🔧 | `file_storage.dart` in mvp |
 | Photo crop / rotate after upload | ⬜ | v2 Task 2.2 |
 | Group lock auto-relock timer, share group across profiles | ⬜ | schema `groups` |
 | OCR + full-text search, auto tags | ⬜ | v3 |

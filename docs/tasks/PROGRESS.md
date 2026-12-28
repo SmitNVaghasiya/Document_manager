@@ -2,6 +2,22 @@
 
 Session log: what was done, decisions, what's next. Newest first. Open items live in [`REMINDERS.md`](REMINDERS.md).
 
+## Session 2026-12-29 — night run: 40 bugs, DM-33, reload, main flows tested, branch `claude/project-thread-0y94fz`
+- Starts from `looks-dec28`, so it holds the undo, dark mode and small pictures too. Every fix with the test that failed first:
+  [`../findings.md`](../findings.md), part 2.
+- **DM-33:** the add sheet asks before it throws anything away (X, Back, tap outside, pull down). A draft is kept while the
+  camera is open; if Android closes the app there, the next start offers to continue, with every page and the last photo.
+- **Vault:** a save, delete, restore or move that fails changes nothing; damaged and half zips are reported; backup waits for
+  other changes; a renewed copy goes to the person and group chosen.
+- **Reminders:** 9:00 local time also on phones that say Asia/Calcutta; a snooze that ends reminds again; one refused alarm
+  does not cancel the rest.
+- **DM-6:** pull down on Home or Library reads the folder again (`DocumentProvider.reload`).
+- Tests 54 → 180 (`flows_test.dart` walks through the main flows). `looks-dec28` was red on GitHub (3 unused imports, which
+  also stopped the PDF test); fixed. The workflow runs the date tests a second time with Canada's clock.
+
+**Decisions:** none taken for the owner; open ones are in `findings.md`.
+**Not tried on a phone:** all of it, above all the camera kill, HEIC photos, the reminder at 9:00, and Allow notifications.
+
 ## Session 2026-12-28 (3) — undo, polish, getting started, branch `features-dec28`
 - **Undo after delete** (DM-5, the part with no format change): the delete is only on screen for 7 s; the file and the
   index are untouched until then. Leaving the app does the delete; if the app is killed first, nothing is deleted.

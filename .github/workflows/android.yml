@@ -50,6 +50,11 @@ jobs:
       - run: flutter test --file-reporter json:build/tests.json
         if: ${{ !cancelled() }}
         working-directory: frontend
+      # Date bugs that India never shows: Canada changes its clocks twice a year.
+      - name: Dates again, with the phone in Canada
+        if: ${{ !cancelled() }}
+        run: TZ=America/Toronto flutter test test/reminders_test.dart
+        working-directory: frontend
       - name: Test times (slowest first)
         if: ${{ !cancelled() }}
         working-directory: frontend

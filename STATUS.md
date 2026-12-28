@@ -1,6 +1,6 @@
 # STATUS — DocVault
 
-_Last updated: 2026-12-28. **Read this first.** One page: what exists, what works, what to test next._
+_Last updated: 2026-12-29. **Read this first.** One page: what exists, what works, what to test next._
 _Update the date and the "Phone result" column after every phone test. Details live in `docs/tasks/`, not here._
 
 ## What the app is
@@ -8,7 +8,7 @@ Flutter app (Android first) for a family's documents: upload (file or camera), n
 Everything is stored as a **plain folder** (`DocVault/<Person>/<Category>/…`) + `docvault.json`. Reminders before
 expiry. Backup = zip or copy the folder; restore on a new phone. No account, no server.
 
-**Where we are:** v1.0.0+1. 49 tests pass · `flutter analyze`: 0 issues (GitHub, 2026-12-28; safety fixes in
+**Where we are:** v1.0.0+1. 180 tests pass · `flutter analyze`: 0 issues (2026-12-29; what was fixed is in
 `docs/findings.md`). Headless-emulator run 2026-12-06:
 welcome → vault → upload (file) → view → delete all work. Not on Play. Never phone-tested by the owner since this copy.
 
@@ -36,10 +36,10 @@ welcome → vault → upload (file) → view → delete all work. Not on Play. N
 | Tools | Photos → PDF, merge, extract pages, compress image | 🟡 | |
 | Delete | Undo for a few seconds (documents, groups) | 🟡 | |
 | Home | Getting started card (4 steps), last backup date on Storage | 🟡 | |
-| Theme | V3 design, Plus Jakarta Sans, light only | 🟡 | |
+| Theme | V3 design, Plus Jakarta Sans, light and dark | 🟡 | |
 
 ## Not built yet
-Recycle bin, undo after rename, dark mode, reload-from-disk, thumbnails, crop/rotate, Drive backup, OCR. Full list + open decisions:
+Recycle bin, undo after rename, crop/rotate, Drive backup, OCR. Full list + open decisions:
 `docs/tasks/REMINDERS.md`.
 
 ## Test next on the phone
@@ -50,3 +50,7 @@ Recycle bin, undo after rename, dark mode, reload-from-disk, thumbnails, crop/ro
 5. Change folder and Restore folder still open the folder picker (library upgraded 2026-12-28).
 6. App lock on → open a document → app switcher shows no picture of it.
 7. Save a copy of a large file or backup zip.
+8. Add document → type a name → swipe down: it asks. Take 2 photos, then swipe down: it asks.
+9. Developer options → "Don't keep activities" on → add document → take photo: the photo and the name are still there.
+10. A photo taken as HEIC (Camera settings → High efficiency pictures): it opens, and goes into a group's Export PDF.
+11. Reminders → settings → Allow notifications with notifications blocked: Android's settings page opens.

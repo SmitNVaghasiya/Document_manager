@@ -38,7 +38,8 @@ or move phones. No account, no server.
 Vault layout on disk: `DocVault/<Profile>/<Category>/[<Group>/NN name.ext | History/name.ext | name.ext]` + `docvault.json`.
 Paths in the manifest are **relative, posix** (`DocumentProvider.desiredPath`).
 
-Tests: `test/widget_test.dart`, `test/screens_test.dart`, `test/pdf_tools_test.dart`.
+Tests: `test/flows_test.dart` walks through the main flows on the real screens; the others cover one area each
+(`vault`, `safety`, `add_sheet`, `add_draft`, `view`, `export`, `reminders`, `lock`, …).
 
 ## Commands (run from `frontend/`)
 ```bash
@@ -67,8 +68,7 @@ Python: not on PATH — use `uv run`.
 - Remote: `origin` = github.com/SmitNVaghasiya/Document_manager (public — never commit keys, `key.properties`, `local.properties`).
 
 ## Gotchas
-- `docvault.json` is read **once at startup**; files changed outside the app aren't picked up until restart.
+- `docvault.json` is read at startup and when Home or Library is pulled down (`DocumentProvider.reload`).
 - App lock uses the device lock only. If the user removes the phone's screen lock, `AuthService` fails and the app can't be opened (`auth_service.dart`). Fix planned: app-PIN fallback (`REMINDERS.md`).
-- `FileService.saveCopy` reads the whole file into memory — large backup zips can run out of memory.
 - `AndroidManifest.xml` asks for `MANAGE_EXTERNAL_STORAGE` — Play restricts it; needs a decision before publishing (`REMINDERS.md`).
 - Android `namespace` is still `com.example.frontend`; applicationId is `com.smitv.docvault`.
