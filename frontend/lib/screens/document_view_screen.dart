@@ -187,6 +187,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                       ActionTile(
                         icon: LucideIcons.trash2,
                         label: 'Delete',
+                        danger: true,
                         height: 72,
                         radius: 18,
                         onTap: () => _delete(v, d),
@@ -259,6 +260,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                             label: 'Delete',
                             icon: LucideIcons.trash2,
                             dark: false,
+                            danger: true,
                             height: 48,
                             onTap: () => gated(() => _delete(v, d)),
                           ),
@@ -333,12 +335,15 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
     if (!await confirm(
       context,
       title: 'Delete ${d.name}?',
-      body: 'The file is removed from your vault folder. This cannot be undone.',
+      body: 'The file is removed from your vault folder. You can undo for a few seconds.',
     )) {
       return;
     }
-    await v.deleteDoc(d);
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    v.deleteDocLater(d);
+    offerUndo(messenger, '${d.name} deleted', v.undoDelete);
   }
 }
 

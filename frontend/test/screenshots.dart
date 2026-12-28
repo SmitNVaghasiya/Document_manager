@@ -218,4 +218,19 @@ void main() {
   picture('17_upload_large_text', () => family, (t) => tap(t, find.byTooltip('Add document')), textScale: 2);
   picture('18_more_large_text', () => family, (t) => tap(t, find.byTooltip('More')), textScale: 2);
   picture('19_locked', () => family..appLock = true, (t) async {});
+  picture('20_upload_with_date', () => family..appLock = false, (t) async {
+    await openPassport(t);
+    await t.drag(find.text('Added'), const Offset(0, -500));
+    await settle(t);
+    await tap(t, find.text('Edit details'));
+  });
+  picture('21_getting_started_large_text', () => starter, (t) async {}, textScale: 2);
+  picture('22_deleted_with_undo', () => family, (t) async {
+    await openPassport(t);
+    await t.drag(find.text('Added'), const Offset(0, -500));
+    await settle(t);
+    await tap(t, find.text('Delete'));
+    await tap(t, find.widgetWithText(TextButton, 'Delete'));
+    addTearDown(family.undoDelete);
+  });
 }

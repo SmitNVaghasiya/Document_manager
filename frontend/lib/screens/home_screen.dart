@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/document_provider.dart';
 import '../utils/constants.dart';
 import '../utils/theme.dart';
+import '../widgets/checklist.dart';
 import '../widgets/document_tile.dart';
 import '../widgets/group_tile.dart';
 import '../widgets/ui.dart';
@@ -79,14 +80,14 @@ class HomeScreen extends StatelessWidget {
           trailing: CircleBtn(
             icon: LucideIcons.slidersHorizontal,
             label: 'Filter and sort',
-            bg: AppColors.ink,
-            fg: Colors.white,
+            bg: AppColors.bg,
             size: 44,
             iconSize: 20,
             onTap: () => showSortSheet(context),
           ),
         ),
         if (v.attentionCount > 0 && !v.bannerDismissed) ...[const SizedBox(height: 16), const _ExpiryBanner()],
+        if (v.showChecklist) ...[const SizedBox(height: 16), const GettingStarted()],
         if (pinned.isNotEmpty) ...[
           const SizedBox(height: 16),
           const SectionTitle('Pinned'),
@@ -102,27 +103,30 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 16),
-        SectionTitle(
-          'Recent',
-          trailing: recent.isEmpty ? null : LinkButton('See all', onTap: () => shellTab.value = Tabs.library),
-        ),
-        const SizedBox(height: 16),
-        if (recent.isEmpty)
-          EmptyState(
-            icon: LucideIcons.filePlus,
-            title: active == null ? 'Your vault is empty' : 'Nothing here yet',
-            body:
-                'Take a photo or choose a file. DocVault keeps it sorted, reminds you before it expires and backs it up as a plain folder.',
-            action: PillButton(
-              label: 'Add document',
-              icon: LucideIcons.plus,
-              height: 52,
-              onTap: () => showUploadSheet(context),
-            ),
-          )
-        else
-          Gapped([for (final d in recent) DocRow(doc: d)]),
+        // A brand new vault needs one invitation to add a document, not two.
+        if (v.data.docs.isNotEmpty || !v.showChecklist) ...[
+          const SizedBox(height: 16),
+          SectionTitle(
+            'Recent',
+            trailing: recent.isEmpty ? null : LinkButton('See all', onTap: () => shellTab.value = Tabs.library),
+          ),
+          const SizedBox(height: 16),
+          if (recent.isEmpty)
+            EmptyState(
+              icon: LucideIcons.filePlus,
+              title: active == null ? 'Your vault is empty' : 'Nothing here yet',
+              body:
+                  'Take a photo or choose a file. DocVault keeps it sorted, reminds you before it expires and backs it up as a plain folder.',
+              action: PillButton(
+                label: 'Add document',
+                icon: LucideIcons.plus,
+                height: 52,
+                onTap: () => showUploadSheet(context),
+              ),
+            )
+          else
+            Gapped([for (final d in recent) DocRow(doc: d)]),
+        ],
       ],
     );
   }

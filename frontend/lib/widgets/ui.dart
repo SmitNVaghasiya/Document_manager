@@ -124,6 +124,7 @@ class PillButton extends StatelessWidget {
     this.dark = true,
     this.height = 60,
     this.busy = false,
+    this.danger = false,
   });
 
   final String label;
@@ -133,9 +134,16 @@ class PillButton extends StatelessWidget {
   final double height;
   final bool busy;
 
+  /// Red label, for delete.
+  final bool danger;
+
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : AppColors.ink;
+    final fg = dark
+        ? Colors.white
+        : danger
+        ? AppColors.danger
+        : AppColors.ink;
     return FilledButton(
       onPressed: busy ? () {} : onTap,
       style: FilledButton.styleFrom(
@@ -509,6 +517,7 @@ class ActionTile extends StatelessWidget {
     this.onTap,
     this.height = 84,
     this.radius = 20,
+    this.danger = false,
   });
 
   final IconData icon;
@@ -516,10 +525,15 @@ class ActionTile extends StatelessWidget {
   final VoidCallback? onTap;
   final double height;
   final double radius;
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    final fg = onTap == null ? AppColors.dashed : AppColors.ink;
+    final fg = onTap == null
+        ? AppColors.dashed
+        : danger
+        ? AppColors.danger
+        : AppColors.ink;
     return Tile(
       onTap: onTap,
       radius: radius,
@@ -801,6 +815,20 @@ void toast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Goes with [DocumentProvider.deleteDocLater]: the file is still there while this shows.
+void offerUndo(ScaffoldMessengerState messenger, String message, VoidCallback undo) {
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 6), // a second less than the provider waits
+        persist: false,
+        action: SnackBarAction(label: 'Undo', onPressed: undo),
+      ),
+    );
 }
 
 String errorText(Object e) => e is FormatException ? e.message : '$e';

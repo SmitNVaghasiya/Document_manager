@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
@@ -90,6 +91,8 @@ class _LockGateState extends State<LockGate> {
     super.initState();
     _listener = AppLifecycleListener(
       onHide: () {
+        // Leaving the app ends the chance to undo a delete.
+        unawaited(context.read<DocumentProvider>().commitDelete());
         // A slow PIN entry (app or profile unlock) would otherwise relock right after unlocking.
         if (!context.read<DocumentProvider>().auth.busy) _hiddenAt ??= DateTime.now();
       },

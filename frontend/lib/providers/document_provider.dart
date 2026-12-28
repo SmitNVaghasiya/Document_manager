@@ -17,6 +17,9 @@ import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 import '../utils/constants.dart';
 
+/// The getting started list, in order. The last one is what makes tomorrow's reminder happen.
+enum StartStep { document, person, backup, reminder }
+
 /// Single source of truth for the vault. Screens mutate model objects and
 /// call [save]; everything else (folder layout, manifest, reminders) follows.
 class DocumentProvider extends ChangeNotifier {
@@ -41,6 +44,10 @@ class DocumentProvider extends ChangeNotifier {
   String? recoverPath;
   SortOrder sort = SortOrder.priority;
   bool appLock = false;
+  bool checklistHidden = false;
+
+  /// When a backup zip was last saved from this vault on this phone.
+  DateTime? lastBackup;
 
   /// null = "Everyone".
   String? activeProfileId;
@@ -55,6 +62,8 @@ class DocumentProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     sort = SortOrder.values.asNameMap()[prefs.getString(AppConstants.prefSort)] ?? SortOrder.priority;
     appLock = prefs.getBool(AppConstants.prefAppLock) ?? false;
+    checklistHidden = prefs.getBool(AppConstants.prefChecklistHidden) ?? false;
+    lastBackup = DateTime.tryParse(prefs.getString(AppConstants.prefLastBackup) ?? '');
     try {
       await notifications.init();
     } catch (_) {}
@@ -124,6 +133,10 @@ class DocumentProvider extends ChangeNotifier {
     activeProfileId = null;
     _unlockedProfiles.clear();
     final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString(AppConstants.prefVaultPath) != path) {
+      lastBackup = null; // that backup was of another folder
+      await prefs.remove(AppConstants.prefLastBackup);
+    }
     await prefs.setString(AppConstants.prefVaultPath, path);
   }
 
@@ -156,6 +169,7 @@ class DocumentProvider extends ChangeNotifier {
   /// Opens an existing vault folder, e.g. copied from an old phone.
   /// Locks use this device's fingerprint/PIN, so they are cleared. False if the person could not unlock.
   Future<bool> restoreFrom(String path) async {
+    await commitDelete();
     final d = await storage.read(path);
     if (d == null) throw const FileSystemException('No docvault.json in that folder');
     // Restoring removes locks, so a locked vault on this phone has to be unlocked first.
@@ -214,7 +228,8 @@ class DocumentProvider extends ChangeNotifier {
     return activeProfileId == null || profileId == activeProfileId;
   }
 
-  Iterable<Doc> get _active => data.docs.where((d) => !d.isArchived && _visibleProfile(d.profileId));
+  Iterable<Doc> get _active =>
+      data.docs.where((d) => !d.isArchived && !_hidden.contains(d.id) && _visibleProfile(d.profileId));
 
   List<Doc> sorted(Iterable<Doc> docs, [SortOrder? by]) {
     final list = docs.toList();
@@ -247,7 +262,7 @@ class DocumentProvider extends ChangeNotifier {
   List<Doc> get allDocs => sorted(_active);
 
   List<Group> get groups {
-    final list = data.groups.where((g) => _visibleProfile(g.profileId)).toList();
+    final list = data.groups.where((g) => !_hidden.contains(g.id) && _visibleProfile(g.profileId)).toList();
     list.sort((a, b) {
       if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
@@ -255,7 +270,10 @@ class DocumentProvider extends ChangeNotifier {
     return list;
   }
 
-  List<Doc> docsInGroup(String groupId) =>
+  List<Doc> docsInGroup(String groupId) => _members(groupId).where((d) => !_hidden.contains(d.id)).toList();
+
+  /// Also the ones waiting to be deleted: they keep their number until they are really gone.
+  List<Doc> _members(String groupId) =>
       data.docs.where((d) => d.groupId == groupId && !d.isArchived).toList()
         ..sort((a, b) => a.order.compareTo(b.order));
 
@@ -292,7 +310,9 @@ class DocumentProvider extends ChangeNotifier {
   List<Doc> get upcoming => _byState((s, d) => s == ExpiryState.valid || (s == ExpiryState.soon && d.isSnoozed()));
 
   List<Doc> get history {
-    final list = data.docs.where((d) => d.isArchived && _visibleProfile(d.profileId)).toList();
+    final list = data.docs
+        .where((d) => d.isArchived && !_hidden.contains(d.id) && _visibleProfile(d.profileId))
+        .toList();
     list.sort((a, b) => b.archivedAt!.compareTo(a.archivedAt!));
     return list;
   }
@@ -302,7 +322,8 @@ class DocumentProvider extends ChangeNotifier {
   List<String> get categories =>
       {...CategoryStyle.defaults, ...data.categories, ...data.docs.map((d) => d.category)}.toList();
 
-  int docCount(String profileId) => data.docs.where((d) => d.profileId == profileId && !d.isArchived).length;
+  int docCount(String profileId) =>
+      data.docs.where((d) => d.profileId == profileId && !d.isArchived && !_hidden.contains(d.id)).length;
 
   List<Doc> search(String q) {
     final s = q.trim().toLowerCase();
@@ -352,6 +373,7 @@ class DocumentProvider extends ChangeNotifier {
     notifyListeners();
     unawaited(auth.hidePreview(_private));
     unawaited(_reschedule());
+    _finishChecklist();
   }
 
   bool _rescheduling = false;
@@ -419,7 +441,7 @@ class DocumentProvider extends ChangeNotifier {
   // ---------------------------------------------------------------- documents
 
   int _nextOrder(String groupId) {
-    final docs = docsInGroup(groupId);
+    final docs = _members(groupId);
     return docs.isEmpty ? 0 : docs.last.order + 1;
   }
 
@@ -551,7 +573,7 @@ class DocumentProvider extends ChangeNotifier {
   }
 
   void _renumber(String groupId) {
-    final docs = docsInGroup(groupId);
+    final docs = _members(groupId);
     for (var i = 0; i < docs.length; i++) {
       docs[i].order = i;
     }
@@ -561,6 +583,8 @@ class DocumentProvider extends ChangeNotifier {
     final docs = docsInGroup(groupId);
     final moved = docs.removeAt(from);
     docs.insert(to, moved);
+    // Rows waiting to be deleted go last, so numbers stay unique if the delete is undone.
+    docs.addAll(_members(groupId).where((d) => _hidden.contains(d.id)));
     for (var i = 0; i < docs.length; i++) {
       docs[i].order = i;
     }
@@ -585,6 +609,57 @@ class DocumentProvider extends ChangeNotifier {
       ..archivedNote = null;
     if (d.groupId != null && groupById(d.groupId) != null) d.order = _nextOrder(d.groupId!);
     await save();
+  }
+
+  // ---------------------------------------------------------------- delete with undo
+
+  // A delete with undo happens only on screen at first. Nothing on disk changes until [commitDelete], so Undo
+  // cannot lose anything, and an app killed in between has deleted nothing.
+  final Set<String> _hidden = {};
+  (Set<String>, Future<void> Function())? _pending;
+  Timer? _undoTimer;
+  Duration undoWindow = const Duration(seconds: 7);
+
+  /// True for a document or group that is deleted on screen and can still be brought back.
+  bool isDeleting(String id) => _hidden.contains(id);
+
+  void deleteDocLater(Doc d) => _deleteLater({d.id}, () => deleteDoc(d));
+
+  void deleteGroupLater(Group g, {required bool deleteFiles}) => _deleteLater({
+    g.id,
+    if (deleteFiles) ...docsInGroup(g.id).map((d) => d.id),
+  }, () => deleteGroup(g, deleteFiles: deleteFiles));
+
+  void _deleteLater(Set<String> ids, Future<void> Function() delete) {
+    unawaited(commitDelete()); // one Undo at a time
+    _pending = (ids, delete);
+    _hidden.addAll(ids);
+    _undoTimer = Timer(undoWindow, commitDelete);
+    notifyListeners();
+  }
+
+  void undoDelete() {
+    final pending = _pending;
+    if (pending == null) return;
+    _pending = null;
+    _undoTimer?.cancel();
+    _hidden.removeAll(pending.$1);
+    notifyListeners();
+  }
+
+  /// Does the waiting delete now: the time is up, or the app is left.
+  Future<void> commitDelete() async {
+    final pending = _pending;
+    if (pending == null) return;
+    _pending = null;
+    _undoTimer?.cancel();
+    final (ids, delete) = pending;
+    try {
+      await delete();
+    } finally {
+      _hidden.removeAll(ids);
+      notifyListeners();
+    }
   }
 
   // ---------------------------------------------------------------- groups
@@ -640,6 +715,7 @@ class DocumentProvider extends ChangeNotifier {
   Future<bool> deleteProfile(Profile pr) async {
     if (pr.isMe) return false;
     if (!isUnlocked(pr) && await auth.isSupported && !await unlockProfile(pr)) return false;
+    await commitDelete();
     await _exclusive(() async {
       data.groups.removeWhere((g) => g.profileId == pr.id);
       data.profiles.remove(pr);
@@ -707,7 +783,12 @@ class DocumentProvider extends ChangeNotifier {
 
   /// Copies the vault into [picked] (or picked/DocVault) and switches to it.
   /// The old folder is left untouched. Returns an error message or null.
-  Future<String?> moveVaultTo(String picked) => _exclusive(() async {
+  Future<String?> moveVaultTo(String picked) async {
+    await commitDelete();
+    return _moveVaultTo(picked);
+  }
+
+  Future<String?> _moveVaultTo(String picked) => _exclusive(() async {
     final target = p.basename(picked) == AppConstants.vaultFolderName
         ? picked
         : p.join(picked, AppConstants.vaultFolderName);
@@ -730,6 +811,46 @@ class DocumentProvider extends ChangeNotifier {
     notifyListeners();
     return null;
   });
+
+  /// Zips the whole vault and lets the person choose where to keep it. False when they cancel.
+  Future<bool> backUp() async {
+    final zip = await exportBackupZip();
+    try {
+      if (!await files.saveCopy(zip)) return false;
+    } finally {
+      await File(zip).delete(); // it holds every document
+    }
+    lastBackup = DateTime.now();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(AppConstants.prefLastBackup, lastBackup!.toIso8601String());
+    notifyListeners();
+    _finishChecklist();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- getting started
+
+  /// Read from what is really in the vault, so the list ticks itself.
+  Set<StartStep> get stepsDone => {
+    if (data.docs.isNotEmpty) StartStep.document,
+    if (data.profiles.length > 1) StartStep.person,
+    if (lastBackup != null) StartStep.backup,
+    if (data.docs.any((d) => d.expiry != null && d.remind && !d.isArchived)) StartStep.reminder,
+  };
+
+  bool get showChecklist => !checklistHidden && stepsDone.length < StartStep.values.length;
+
+  /// Once finished it stays gone, whatever is deleted later.
+  void _finishChecklist() {
+    if (!checklistHidden && stepsDone.length == StartStep.values.length) unawaited(hideChecklist());
+  }
+
+  Future<void> hideChecklist() async {
+    checklistHidden = true;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.prefChecklistHidden, true);
+  }
 
   Future<String> exportBackupZip() async {
     final stamp = DateTime.now().toIso8601String().substring(0, 10);
