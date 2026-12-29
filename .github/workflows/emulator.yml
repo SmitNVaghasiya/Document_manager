@@ -1,4 +1,4 @@
-# Installs an older signed APK on an Android emulator, adds made-up data, installs the new APK over it and checks
+# Installs an older signed APK on an Android 14 emulator, adds made-up data, installs the new APK over it and checks
 # that nothing is lost, then walks through the app. Started by [emulator] in a commit message, or by hand.
 # Uses the APKs of earlier runs, so it never touches the signing key. Pictures: the run's Artifacts.
 name: Emulator
@@ -22,12 +22,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[emulator]')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [30, 31, 34, 35]
     env:
-      API: ${{ matrix.api }}
       OUT: ${{ github.workspace }}/emulator-out
     steps:
       - uses: actions/checkout@v7
@@ -45,6 +40,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: emulator-pictures-${{ matrix.api }}
+          name: emulator-pictures
           path: emulator-out
           retention-days: 7

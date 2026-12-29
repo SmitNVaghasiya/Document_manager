@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Starts an Android 13 emulator on a GitHub runner and gets the two APKs of this repo's own runs.
+# Starts an Android emulator on a GitHub runner and gets the two APKs of this repo's own runs.
 # Usage: setup.sh <old artifact id> <new artifact id>
 set -euo pipefail
-api=${API:-33}
-image="system-images;android-$api;google_apis;x86_64" # this image can also run arm64 apps
+api=${API:-34}
+image="system-images;android-$api;google_apis;x86_64" # 30, 31, 34 and 35 run arm64 apps too; 33 does not
 sudo chmod 666 /dev/kvm
 export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
