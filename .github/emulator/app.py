@@ -126,6 +126,12 @@ def home(start_again=False):
         labels = {l for n in ns for l in n['label'].split('\n')}
         if mine and {'Library', 'Reminders', 'More', 'Home'} <= labels:
             return tab('Home')
+        if 'Unlock DocVault' in labels:
+            pin()
+            continue
+        if 'DocVault is locked' in labels:
+            tap('Unlock', exact=True, wait=2)
+            continue
         if not mine and any('launcher' in n['pkg'] for n in ns):
             break
         if 'Throw away' in labels:
@@ -134,6 +140,8 @@ def home(start_again=False):
             back()
     stop(PKG)
     start(PKG, 7)
+    if find('Unlock DocVault', timeout=1, required=False):
+        pin()
     tab('Home')
 
 
@@ -562,8 +570,6 @@ with step('walk 7: locked: switcher, and after a minute'):
     key('KEYCODE_HOME', 65)
     check(n == 0, f'the paper shows in the app switcher ({n} points)')
     start(PKG, 5)
-    shot('after a minute')
-    back(2)
     see('DocVault is locked')
     not_see('Tpaper')
     tap('Unlock', exact=True, wait=2)
@@ -578,6 +584,18 @@ with step('walk 7: locked: switcher, and after a minute'):
     home()
     tab('Library')
     not_see(r'Tpaper\d')
+
+with step('walk 7: Back on the lock screen (wrong in build 26, fixed after it)'):
+    open_doc('Passport')
+    key('KEYCODE_HOME', 35)
+    start(PKG, 4)
+    see('DocVault is locked')
+    back(2)
+    shot('Back on the lock screen')
+    check('mInputShown=true' not in sh('dumpsys input_method'), 'the keyboard opens over the lock screen, with the last search in it')
+    tap('Unlock', exact=True, wait=2)
+    pin()
+    see('Open document')
 
 with step('app lock off again'):
     home()

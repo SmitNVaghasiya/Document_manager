@@ -552,6 +552,29 @@ void main() {
     expect(find.text('DocVault is locked'), findsNothing);
   });
 
+  testWidgets('behind the lock screen Back closes no page and nothing can be typed', (tester) async {
+    await openWith(tester, () async {
+      await add('Passport');
+      await vault.setAppLock(true);
+    });
+    await tester.tap(find.byType(SearchBar));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).hitTestable(), 'pass');
+    await settle(tester);
+    vault.lockAfter = Duration.zero;
+    auth.ok = false;
+    await leaveAndReturn(tester);
+    expect(find.text('DocVault is locked'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+
+    auth.ok = true;
+    await tap(tester, 'Unlock');
+    expect(find.text('pass').hitTestable(), findsOneWidget); // still on the search page
+    expect(find.widgetWithText(DocRow, 'Passport').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('away for longer than the time allowed closes the app lock and every unlocked person', (tester) async {
     await openWith(tester, () async {
       await add('Pension card', of: await person('Mom'));
