@@ -22,18 +22,24 @@ class DocSearchBar extends StatelessWidget {
       viewHintText: 'Search name, category or person',
       viewElevation: 0,
       headerTextStyle: TextStyle(fontSize: 16, color: context.colors.ink),
-      builder: (context, controller) => SearchBar(
-        hintText: 'Search documents',
+      builder: (context, controller) => Semantics(
+        container: true,
+        button: true,
+        label: 'Search documents', // the hint is only drawn, a screen reader does not get it
         onTap: controller.openView,
-        readOnly: true, // else it takes the focus back later and the keyboard covers the bottom bar
-        leading: const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.search, size: 22)),
-        trailing: [?trailing],
-        elevation: const WidgetStatePropertyAll(0),
-        backgroundColor: WidgetStatePropertyAll(context.colors.surface),
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const WidgetStatePropertyAll(EdgeInsets.only(left: 14, right: 6)),
-        hintStyle: WidgetStatePropertyAll(TextStyle(fontSize: 16, color: context.colors.muted)),
-        shape: const WidgetStatePropertyAll(StadiumBorder()),
+        child: SearchBar(
+          hintText: 'Search documents',
+          onTap: controller.openView,
+          readOnly: true, // else it takes the focus back later and the keyboard covers the bottom bar
+          leading: const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.search, size: 22)),
+          trailing: [?trailing],
+          elevation: const WidgetStatePropertyAll(0),
+          backgroundColor: WidgetStatePropertyAll(context.colors.surface),
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const WidgetStatePropertyAll(EdgeInsets.only(left: 14, right: 6)),
+          hintStyle: WidgetStatePropertyAll(TextStyle(fontSize: 16, color: context.colors.muted)),
+          shape: const WidgetStatePropertyAll(StadiumBorder()),
+        ),
       ),
       suggestionsBuilder: (context, controller) {
         final v = context.read<DocumentProvider>();
