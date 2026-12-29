@@ -2,6 +2,14 @@
 
 Session log: what was done, decisions, what's next. Newest first. Open items live in [`REMINDERS.md`](REMINDERS.md).
 
+## Session 2026-12-29 (2) — update and phone walk on an Android 14 emulator, branch `claude/project-thread-z5se5e`
+- **Update keeps the data:** build 8 with 2 people, 1 group and 310 papers, then build 46 over it (night build 26 too): every
+  entry, setting and file (md5) is the same. All walk steps an emulator can do pass, and a 603 MB backup and restore (DM-15).
+  Test: `.github/emulator/app.py`, run 52468635203. One red line there is the emulator's own black app switcher picture.
+- **Fixed, each with a test that failed first:** the keyboard covered the bottom bar after opening a document from search;
+  Back on the lock screen closed the page behind it and opened a keyboard; after Replace the page showed the old copy.
+- **Still for the real phone:** the old app's signing key, Samsung's battery rules and the reminder, fingerprint, real camera photos.
+
 ## Session 2026-12-29 — night run: 40 bugs, DM-33, reload, main flows tested, branch `claude/project-thread-0y94fz`
 - Starts from `looks-dec28`, so it holds the undo, dark mode and small pictures too. Every fix with the test that failed first:
   [`../findings.md`](../findings.md), part 2.
