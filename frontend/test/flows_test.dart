@@ -322,13 +322,15 @@ void main() {
     expect((shown.image as FileImage).file.path, p.join(vault.root!, 'Asha/ID/Car insurance.jpg'));
   });
 
-  testWidgets('leaving the search does not open the keyboard over the bottom bar', (tester) async {
+  testWidgets('back from a document found by search does not open the keyboard over the bottom bar', (tester) async {
     await openWith(tester, () => add('Passport'));
     await tester.tap(find.byType(SearchBar));
     await settle(tester);
     await tester.enterText(find.byType(TextField).hitTestable(), 'pass');
     await settle(tester);
     expect(tester.testTextInput.isVisible, isTrue);
+    await tap(tester, 'Passport');
+    expect(find.text('Open document').hitTestable(), findsOneWidget);
     await back(tester);
 
     expect(find.text('Recent').hitTestable(), findsOneWidget);
