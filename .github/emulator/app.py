@@ -1,4 +1,4 @@
-"""DocVault: update test (build 8 -> build 26), the phone walk, then turned, killed, offline, a very large backup and a real reminder."""
+"""DocVault: update test (build 8 -> the newest build), the phone walk, then turned, killed, offline, a very large backup and a real reminder."""
 import copy, datetime as dt, hashlib, json, site, subprocess, uuid, zipfile
 subprocess.run(['python3', '-m', 'pip', 'install', '-q', '--break-system-packages', 'pillow', 'pillow-heif'], check=True)
 site.addsitedir(site.getusersitepackages())
@@ -112,7 +112,7 @@ def is_color(x, y, rgb, what, tolerance=26):
 
 def count_color(rgb, tolerance=26):
     im = Image.open(shot('app switcher')).convert('RGB').resize((270, 600))
-    return sum(all(abs(a - b) <= tolerance for a, b in zip(p, rgb)) for p in im.getdata())
+    return sum(all(abs(a - b) <= tolerance for a, b in zip(p, rgb)) for p in im.get_flattened_data())
 
 
 def home(start_again=False):
@@ -534,6 +534,9 @@ with step('walk 7: control: without a lock the switcher shows the paper'):
     open_doc('Tpaper1')
     key('KEYCODE_HOME', 2)
     key('KEYCODE_APP_SWITCH', 3)
+    if find('Clear all', timeout=1, required=False):
+        sh('input swipe 200 1200 900 1200 300')  # it opened one card too far
+        time.sleep(2)
     check(count_color(COLORS['Tpaper1.pdf']) > 200, 'the paper does not show, so this check proves nothing')
     key('KEYCODE_HOME', 2)
 
@@ -585,7 +588,7 @@ with step('walk 7: locked: switcher, and after a minute'):
     tab('Library')
     not_see(r'Tpaper\d')
 
-with step('walk 7: Back on the lock screen (wrong in build 26, fixed after it)'):
+with step('walk 7: Back on the lock screen (was wrong in build 26)'):
     open_doc('Passport')
     key('KEYCODE_HOME', 35)
     start(PKG, 4)
@@ -600,8 +603,7 @@ with step('walk 7: Back on the lock screen (wrong in build 26, fixed after it)')
 with step('app lock off again'):
     home()
     tab('More')
-    tap('App lock', scroll=True, wait=2)
-    pin()
+    tap('App lock', scroll=True, wait=2)  # off needs no PIN: the app is open already
     check('app_lock" value="false"' in prefs(), 'App lock is still on')
 
 with step('walk 8: a date in 8 days gives a reminder tomorrow at 9:00'):
@@ -626,8 +628,6 @@ with step('walk 9: a HEIC photo replaces a photo'):
     pick('iphone.heic')
     shot('heic chosen')
     tap('Save renewed copy', exact=True, wait=4)
-    if not find('Open document', exact=True, timeout=3, required=False):
-        open_doc('Test photo')
     preview_is('iphone.heic', 'new photo')
     tap('Open document', exact=True, wait=3)
     is_color(540, 1200, COLORS['iphone.heic'], 'new photo opened big')
@@ -653,7 +653,7 @@ with step('walk 10: dark'):
 with step('walk 10: pull down shows a change made outside the app'):
     home()
     j = index()
-    next(d for d in j['documents'] if d['name'] == 'Test photo')['name'] = 'Changed on the laptop'
+    next(d for d in j['documents'] if d['name'] == 'Test photo' and not d['archivedAt'])['name'] = 'Changed on the laptop'
     (MADE / 'docvault.json').write_text(json.dumps(j, indent=2))
     adb('push', MADE / 'docvault.json', f'{ROOT}/docvault.json')
     swipe_down(0.5)
