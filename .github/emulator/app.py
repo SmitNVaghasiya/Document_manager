@@ -1,7 +1,7 @@
 """DocVault: update test (build 8 -> build 26), the phone walk, then turned, killed, offline, a very large backup and a real reminder."""
-import copy, datetime as dt, hashlib, json, uuid, zipfile
-__import__('subprocess').run(
-    ['python3', '-m', 'pip', 'install', '-q', '--break-system-packages', 'pillow', 'pillow-heif'], check=True)
+import copy, datetime as dt, hashlib, json, site, subprocess, uuid, zipfile
+subprocess.run(['python3', '-m', 'pip', 'install', '-q', '--break-system-packages', 'pillow', 'pillow-heif'], check=True)
+site.addsitedir(site.getusersitepackages())
 import pillow_heif
 from PIL import Image, ImageDraw
 from lib import *
@@ -130,8 +130,9 @@ def tab(name):
 
 def pick(*names):
     """In Android's file picker: only these files are in Downloads, so they are always in sight."""
-    find(re.escape(names[0]), timeout=6, required=False) or (
-        tap('Show roots'), tap(next(n for n in [find('Downloads', exact=True)])))
+    if not find(re.escape(names[0]), timeout=6, required=False):
+        tap('Show roots')
+        tap('Downloads', exact=True)
     if len(names) == 1:
         return tap(re.escape(names[0]), wait=2.5)
     long_press(re.escape(names[0]))
