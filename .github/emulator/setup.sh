@@ -6,7 +6,7 @@ api=${API:-33}
 image="system-images;android-$api;google_apis;x86_64" # this image can also run arm64 apps
 sudo chmod 666 /dev/kvm
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-yes | "$sdk/sdkmanager" "$image" emulator platform-tools > /dev/null
+(yes 2>/dev/null || true) | "$sdk/sdkmanager" "$image" emulator platform-tools > /dev/null
 echo no | "$sdk/avdmanager" create avd -n test -k "$image" -d pixel_5 --force > /dev/null
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"

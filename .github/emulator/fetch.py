@@ -20,7 +20,7 @@ while True:
     r = json.loads(gh(f'repos/{repo}/actions/runs/{run}'))
     if r['status'] == 'completed':
         break
-    time.sleep(15)
+    time.sleep(5)
 job = json.loads(gh(f'repos/{repo}/actions/runs/{run}/jobs'))['jobs'][0]
 log = re.sub(r'(?m)^\ufeff?\S+Z ', '', gh(f"repos/{repo}/actions/jobs/{job['id']}/logs"))
 for name, data in re.findall(r'===SHEET (sheet-\d+\.jpg)\n(.*?)\n===SHEETEND', log, re.S):
