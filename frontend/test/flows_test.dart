@@ -322,6 +322,16 @@ void main() {
     expect((shown.image as FileImage).file.path, p.join(vault.root!, 'Asha/ID/Car insurance.jpg'));
   });
 
+  testWidgets('a screen reader finds the search bar and can open it', (tester) async {
+    await openWith(tester, () => add('Passport'));
+    final bar = find.semantics.byLabel('Search documents');
+    expect(bar, findsOne);
+    tester.semantics.tap(bar);
+    await settle(tester);
+    expect(find.byType(DocRow).hitTestable(), findsNothing); // the search page, still empty
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   testWidgets('back from a document found by search does not open the keyboard over the bottom bar', (tester) async {
     await openWith(tester, () => add('Passport'));
     await tester.tap(find.byType(SearchBar));
