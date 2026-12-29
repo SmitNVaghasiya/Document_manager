@@ -6,7 +6,7 @@ name: Android
 on:
   push:
     branches: ['**']
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', .github/emulator/**, .github/workflows/emulator.yml]
   workflow_dispatch:
 permissions:
   contents: read
