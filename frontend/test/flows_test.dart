@@ -361,6 +361,23 @@ void main() {
     expect(reminders.set, {'Passport': DateUtils.dateOnly(expiry)});
   });
 
+  testWidgets('after Replace the page shows the new copy, not the old one in History', (tester) async {
+    await openWith(tester, () => add('Passport', height: 110));
+    final renewed = photo('new passport', 150);
+    files.next = [renewed];
+    await tap(tester, 'Passport');
+    await tap(tester, 'Replace');
+    await tap(tester, 'Choose file');
+    await tap(tester, 'Save renewed copy');
+    await see(tester, 'Renewed copy saved. Old one moved to History.');
+
+    expect(find.textContaining('In history since'), findsNothing);
+    expect(find.text('Replace').hitTestable(), findsOneWidget);
+    await tap(tester, 'Open document');
+    final shown = tester.widget<Image>(find.descendant(of: find.byType(InteractiveViewer), matching: find.byType(Image)));
+    expect((shown.image as FileImage).file.readAsBytesSync(), bytes(renewed));
+  });
+
   testWidgets('a renewed copy moves the old one to History, and it can come back from there', (tester) async {
     await openWith(tester, () => add('Passport', height: 110, days: -3));
     final old = onDisk()['Asha/ID/Passport.jpg']!;
