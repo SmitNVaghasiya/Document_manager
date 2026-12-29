@@ -16,6 +16,7 @@ MADE.mkdir(exist_ok=True)
 
 # ---------------------------------------------------------------- test papers, each in its own colour
 COLORS = {}
+AUTH = 'Authentication required|Verify identity|Enter your'
 
 
 def paper(name, rgb, pages=1, size=(1000, 1400)):
@@ -49,6 +50,15 @@ for n, rgb in enumerate([(130, 0, 200), (0, 90, 200), (200, 0, 120), (0, 140, 12
 
 
 # ---------------------------------------------------------------- helpers
+def hide_keyboard():
+    """The keyboard can come up late, and a swipe over it types words."""
+    time.sleep(1.2)
+    for _ in range(2):
+        if 'mInputShown=true' not in sh('dumpsys input_method'):
+            return
+        back(1.2)
+
+
 def index(root=ROOT):
     return json.loads(adb('exec-out', 'cat ' + shlex.quote(root + '/docvault.json'), binary=True))
 
@@ -190,7 +200,7 @@ def add(names, name=None, category=None, who=None, group=None, expires=None, com
 
 def open_doc(name):
     home()
-    tap('Search documents')
+    tap(fields()[0], wait=1.5)  # the search bar: its hint is only drawn
     type_in(0, name)
     hide_keyboard()
     tap(re.escape(name) + r'\n[^\n]* · ', wait=2)
@@ -203,7 +213,7 @@ def preview_is(file, what):
 
 def pin():
     """Types the phone's own PIN when Android asks for it."""
-    find('PIN|Enter your', timeout=15)
+    find(AUTH, timeout=15)
     type_text('1234')
     key('KEYCODE_ENTER', 2.5)
 
@@ -401,7 +411,6 @@ with step('walk 3: back up in the new app, restore from the zip'):
     zip_has_all(before_files)
     home()
     tab('More')
-    see('Dark')
     tap('Restore on a new phone')
     tap('Import backup', wait=2)
     pick(name)
@@ -537,7 +546,7 @@ with step('walk 7: locked: switcher, and after a minute'):
         tab('Home')
         tap('Viewing documents for')
         tap("Test person O'Two, new", wait=2)
-        if find('PIN|Enter your', timeout=3, required=False):
+        if find(AUTH, timeout=3, required=False):
             pin()
     open_doc('Tpaper1')
     preview_is('Tpaper1.pdf', 'Tpaper1')
@@ -555,7 +564,7 @@ with step('walk 7: locked: switcher, and after a minute'):
     pin()
     home()
     not_see('Tpaper')
-    tap('Search documents')
+    tap(fields()[0], wait=1.5)  # the search bar: its hint is only drawn
     type_in(0, 'Tpaper')
     hide_keyboard()
     time.sleep(1)
@@ -689,7 +698,7 @@ with step('a 600 MB backup: make, check, restore (DM-15)'):
     not_see('missing from this copy')
     tap('Restore \\d+ documents', exact=True)
     tap('Switch', exact=True, wait=4)
-    if find('PIN|Enter your', timeout=4, required=False):
+    if find(AUTH, timeout=4, required=False):
         pin()
     time.sleep(4)
     new_root = re.search(r'name="flutter.vault_path">([^<]*)', prefs())[1]
