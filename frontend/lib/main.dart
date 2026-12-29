@@ -32,8 +32,27 @@ Future<void> main() async {
 
 final _messenger = GlobalKey<ScaffoldMessengerState>();
 
-class DocVaultApp extends StatelessWidget {
+class DocVaultApp extends StatefulWidget {
   const DocVaultApp({super.key});
+
+  @override
+  State<DocVaultApp> createState() => _DocVaultAppState();
+}
+
+class _DocVaultAppState extends State<DocVaultApp> {
+  final _backGuard = BackGuard();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(_backGuard); // before MaterialApp adds its own, so it is asked first
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(_backGuard);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +72,7 @@ class DocVaultApp extends StatelessWidget {
             systemNavigationBarColor: context.colors.bg,
             systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
           ),
-          child: LockGate(child: child!),
+          child: LockGate(backGuard: _backGuard, child: child!),
         );
       },
       home: const _Root(),
@@ -73,11 +92,20 @@ class _Root extends StatelessWidget {
   }
 }
 
+/// Behind the lock screen Back must not close pages.
+class BackGuard with WidgetsBindingObserver {
+  bool locked = false;
+
+  @override
+  Future<bool> didPopRoute() async => locked;
+}
+
 /// Covers the app with a lock screen on start and after it was in the
 /// background for a while (when app lock is on). Also re-locks profiles.
 class LockGate extends StatefulWidget {
-  const LockGate({super.key, required this.child});
+  const LockGate({super.key, required this.backGuard, required this.child});
 
+  final BackGuard backGuard;
   final Widget child;
 
   @override
@@ -128,11 +156,15 @@ class _LockGateState extends State<LockGate> {
 
   @override
   Widget build(BuildContext context) {
+    widget.backGuard.locked = _locked;
     // Stack keeps pages alive underneath, so nothing is lost after unlocking.
     return Stack(
       fit: StackFit.expand,
       children: [
-        ExcludeSemantics(excluding: _locked, child: widget.child),
+        ExcludeFocus(
+          excluding: _locked, // no keyboard for a field behind the lock
+          child: ExcludeSemantics(excluding: _locked, child: widget.child),
+        ),
         if (_locked) Positioned.fill(child: _lockScreen()),
       ],
     );
