@@ -14,9 +14,9 @@ concurrency:
   group: emulator-${{ github.ref }}
   cancel-in-progress: true
 env:
-  # Artifact ids: DocVault 8 (main, 27 Dec) and DocVault 42 (this branch, 29 Dec; 26, the night build, was tested before it)
+  # Artifact ids: DocVault 8 (main, 27 Dec) and DocVault 46 (this branch, 29 Dec; 26, the night build, was tested before it)
   OLD_APK: 17995486338
-  NEW_APK: 18119173897
+  NEW_APK: 18121508816
 jobs:
   phone:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[emulator]')

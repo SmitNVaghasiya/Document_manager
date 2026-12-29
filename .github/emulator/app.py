@@ -212,9 +212,14 @@ def add(names, name=None, category=None, who=None, group=None, expires=None, com
         gone('Save document|Save \\d+ documents', timeout=40)
 
 
+def open_search():
+    """adb does not see the words in the search bar, so it is found by the button in it."""
+    tap_xy(400, middle(find('Filter and sort'))[1], wait=1.5)
+
+
 def open_doc(name):
     home()
-    tap(fields()[0], wait=1.5)  # the search bar: its hint is only drawn
+    open_search()
     type_in(0, name)
     hide_keyboard()
     tap(re.escape(name) + r'\n[^\n]* · ', wait=2)
@@ -579,7 +584,7 @@ with step('walk 7: locked: switcher, and after a minute'):
     pin()
     home()
     not_see('Tpaper')
-    tap(fields()[0], wait=1.5)  # the search bar: its hint is only drawn
+    open_search()
     type_in(0, 'Tpaper')
     hide_keyboard()
     time.sleep(1)
@@ -602,6 +607,9 @@ with step('walk 7: Back on the lock screen (was wrong in build 26)'):
 
 with step('app lock off again'):
     home()
+    if not find('Everyone', exact=True, timeout=1, required=False):
+        tap('Viewing documents for')
+        tap('Everyone', exact=True)
     tab('More')
     tap('App lock', scroll=True, wait=2)  # off needs no PIN: the app is open already
     check('app_lock" value="false"' in prefs(), 'App lock is still on')
