@@ -17,7 +17,8 @@ import '../widgets/ui.dart';
 /// Opens the "Add document" sheet.
 /// - [replacing]: upload a renewed copy; the old one moves to History.
 /// - [editing]: change details of an existing document (no file picking).
-Future<void> showUploadSheet(
+/// Gives the document that was added, or null when nothing was.
+Future<Doc?> showUploadSheet(
   BuildContext context, {
   List<XFile>? files,
   String? groupId,
@@ -31,9 +32,9 @@ Future<void> showUploadSheet(
   final vault = context.read<DocumentProvider>();
   // One unfinished add at a time: a second would take the place of the first and its photos.
   if (draft == null && editing == null && vault.draft != null) {
-    if (!await offerDraft(context) || !context.mounted) return;
+    if (!await offerDraft(context) || !context.mounted) return null;
   }
-  await showModalBottomSheet<void>(
+  final added = await showModalBottomSheet<Doc>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -52,6 +53,7 @@ Future<void> showUploadSheet(
     ),
   );
   if (editing == null) await vault.dropDraft();
+  return added;
 }
 
 /// Offers the add that Android cut short, once per start.
@@ -400,6 +402,7 @@ class _UploadSheetState extends State<UploadSheet> {
     if (widget.editing == null && _files.isEmpty) return toast(context, 'Take a photo or choose a file first');
     if (!separate && _name.text.trim().isEmpty) return toast(context, 'Give the document a name');
     setState(() => _saving = true);
+    Doc? added;
     try {
       if (widget.editing case final d?) {
         await vault.updateDetails(
@@ -412,7 +415,7 @@ class _UploadSheetState extends State<UploadSheet> {
           remind: _remind,
         );
       } else {
-        await vault.addDocuments(
+        final docs = await vault.addDocuments(
           picked: _files,
           combine: _combine,
           name: _name.text.trim(),
@@ -423,6 +426,7 @@ class _UploadSheetState extends State<UploadSheet> {
           remind: _remind,
           replacing: widget.replacing,
         );
+        added = docs.firstOrNull;
       }
       if (!mounted) return;
       final msg = widget.editing != null
@@ -433,7 +437,7 @@ class _UploadSheetState extends State<UploadSheet> {
           ? '${_files.length} documents saved'
           : 'Saved to your vault';
       final messenger = ScaffoldMessenger.of(context);
-      Navigator.pop(context);
+      Navigator.pop(context, added);
       messenger.showSnackBar(SnackBar(content: Text(msg)));
     } catch (e) {
       if (mounted) {

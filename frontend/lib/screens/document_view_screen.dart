@@ -25,12 +25,13 @@ class DocumentViewScreen extends StatefulWidget {
 }
 
 class _DocumentViewScreenState extends State<DocumentViewScreen> {
+  late String _docId = widget.docId;
   bool _unlocked = false;
 
   @override
   Widget build(BuildContext context) {
     final v = context.watch<DocumentProvider>();
-    final d = v.data.docs.where((e) => e.id == widget.docId).firstOrNull;
+    final d = v.data.docs.where((e) => e.id == _docId).firstOrNull;
     if (d == null) return const Scaffold(body: Center(child: Text('This document was deleted')));
     final group = v.groupById(d.groupId);
     final guarded = (group != null || d.locked) && !_unlocked && !d.isArchived;
@@ -206,7 +207,7 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
                         label: 'Replace',
                         height: 72,
                         radius: 18,
-                        onTap: () => gated(() => showUploadSheet(context, replacing: d)),
+                        onTap: () => gated(() => _replace(d)),
                       ),
                     ],
                   ]),
@@ -323,6 +324,16 @@ class _DocumentViewScreenState extends State<DocumentViewScreen> {
       final small = await runBusy(context, () => v.files.compressImage(path));
       if (small != null) await v.files.share([small], text: d.name);
     }
+  }
+
+  /// The old copy moves to History, so the page goes on with the new one.
+  Future<void> _replace(Doc d) async {
+    final renewed = await showUploadSheet(context, replacing: d);
+    if (renewed == null || !mounted) return;
+    setState(() {
+      _docId = renewed.id;
+      _unlocked = false;
+    });
   }
 
   Future<void> _rename(DocumentProvider v, Doc d) async {
