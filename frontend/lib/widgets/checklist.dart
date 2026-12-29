@@ -78,7 +78,10 @@ class GettingStarted extends StatelessWidget {
           v.allDocs.where((d) => d.expiry == null && d.groupId == null && !d.locked),
           SortOrder.newest,
         );
-        if (undated.isEmpty) return showUploadSheet(context);
+        if (undated.isEmpty) {
+          await showUploadSheet(context);
+          return;
+        }
         final doc = await pickFromSheet<Doc>(
           context,
           title: 'Which one expires?',
