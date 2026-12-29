@@ -117,7 +117,10 @@ def count_color(rgb, tolerance=26):
 
 def home(start_again=False):
     """Back to the Home tab, whatever is open."""
-    for _ in range(6):
+    for _ in range(9):
+        if 'mInputShown=true' in sh('dumpsys input_method'):  # it can cover the bar at the bottom
+            back()
+            continue
         ns = nodes()
         mine = any(n['pkg'] == PKG for n in ns)
         labels = {l for n in ns for l in n['label'].split('\n')}
@@ -159,6 +162,7 @@ def downloads(*names):
 
 
 def expiry(day):
+    hide_keyboard()  # it comes back when a sheet closes
     tap('Expiry date', exact=True, scroll=True)
     tap('Switch to input')
     type_in(0, day.strftime('%m/%d/%Y'))
@@ -186,11 +190,13 @@ def add(names, name=None, category=None, who=None, group=None, expires=None, com
     if who:
         tap('Me', exact=True, scroll=True)
         tap(re.escape(who), exact=True)
+        hide_keyboard()
     if group:
         tap('None', exact=True, scroll=True)
         tap('New group', exact=True)
         type_in(0, group)
         tap('Create', exact=True)
+        hide_keyboard()
     if expires:
         expiry(expires)
     if save:

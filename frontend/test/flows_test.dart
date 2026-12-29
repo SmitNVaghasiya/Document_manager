@@ -322,6 +322,19 @@ void main() {
     expect((shown.image as FileImage).file.path, p.join(vault.root!, 'Asha/ID/Car insurance.jpg'));
   });
 
+  testWidgets('leaving the search does not open the keyboard over the bottom bar', (tester) async {
+    await openWith(tester, () => add('Passport'));
+    await tester.tap(find.byType(SearchBar));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).hitTestable(), 'pass');
+    await settle(tester);
+    expect(tester.testTextInput.isVisible, isTrue);
+    await back(tester);
+
+    expect(find.text('Recent').hitTestable(), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
   testWidgets('an expiry date puts the document in Reminders', (tester) async {
     await openWith(tester, () => add('Passport'));
     final expiry = DateUtils.addDaysToDate(DateTime.now(), 10);
