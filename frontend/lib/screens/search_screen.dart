@@ -25,7 +25,7 @@ class DocSearchBar extends StatelessWidget {
       builder: (context, controller) => SearchBar(
         hintText: 'Search documents',
         onTap: controller.openView,
-        onChanged: (_) => controller.openView(),
+        readOnly: true, // else it takes the focus back later and the keyboard covers the bottom bar
         leading: const Padding(padding: EdgeInsets.only(left: 6), child: Icon(LucideIcons.search, size: 22)),
         trailing: [?trailing],
         elevation: const WidgetStatePropertyAll(0),
